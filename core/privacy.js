@@ -1,11 +1,11 @@
 // ─── PRIVACY MODE (user, 2026-11-28) ────────────────────────────────────────
-// "When I show the portal to friends the dollar amounts show." The header's eye
-// button blurs every dollar amount on every tab: $1,234, -$48, $380.50, $1.2k.
+// "When I show the portal to friends the dollar amounts show." The amp's Privacy
+// knob (leftmost) blurs every dollar amount on every tab: $1,234, -$48, $380.50, $1.2k.
 // No tab has to know about it: while it's on, any text with a $ amount in it
 // gets its amount wrapped in <span class="rpm-money">, which css blurs, and
 // a watcher does the same to whatever a tab draws later (tables, windows,
 // tooltips, the magnifier's bubble). Money boxes you type into are blurred too.
-// The button again turns it off and puts the text back as it was.
+// The knob again turns it off and puts the text back as it was.
 // Remembered across reloads (localStorage), so it stays on until you turn it off.
 //
 // Misses: a number with no $ in front of it (a bare "1,200" in a column) and a
