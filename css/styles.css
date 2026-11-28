@@ -7344,3 +7344,14 @@ html body .tt-pick .link-btn[data-pk="other"]:is(*, #_a#_b#_c) { display: inline
 html body .tt-pick .link-btn[data-pk="other"]:hover:where(:not(:disabled)):is(*, #_a#_b#_c#_d) { border-color: #000; background: linear-gradient(#141414, #1b1b1b); }
 html body .tt-pick .link-btn[data-pk="other"].on:is(*, #_a#_b#_c#_d) { color: #fff; }
 html body .tt-pick .link-btn[data-pk="other"] .gt-caret { color: var(--muted); font-size: 9px; }
+/* PRIVACY (user, 2026-11-28: "when I show the portal to friends the dollar amounts show"): the eye left of Refresh blurs every $ amount;
+   core/privacy.js wraps each amount in .rpm-money while it's on. Same button as Refresh and the Magnifier, grey inverse when on. */
+html body .header .hdr-home.hdr-refresh.hdr-priv:not(.hdr-mag):not(.hdr-back) { right: 161.5px; }   /* Refresh 127.5 + 34 */
+html body .header .hdr-home.hdr-refresh.hdr-priv:not(.hdr-mag):not(.hdr-back) .hdr-priv-i { left: 5.5px; top: 5.5px; width: 13px; height: 13px;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E") center / contain no-repeat; }
+html body .header .hdr-home.hdr-priv.on { border-color: var(--muted); background: var(--muted); }
+html body .header .hdr-home.hdr-priv.on .hdr-priv-i, html body .header .hdr-home.hdr-priv.on:hover .hdr-priv-i { background: var(--bg, #111); }
+body.priv-on .rpm-money { filter: blur(5px); user-select: none; -webkit-user-select: none; }
+body.priv-on .rpm-money-svg { filter: blur(4px); }
+body.priv-on :is(#cashAmount, #f2ExPrice, input[id*="amount" i], input[id*="price" i]) { filter: blur(5px); }
