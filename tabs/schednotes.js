@@ -57,23 +57,59 @@ function _snNewWin(name, from) {
   if (name) { _calSchedView(name, { from: from || 'Lessons', note: true }); return; }
   _snInjectStyle();
   if (typeof _calLoadRoster === 'function') _calLoadRoster();
+  // The Calendar's student search (user, 2026-11-30: "I want it to be like in Calendar"; the old box
+  // only took a full name, so "gul" said Not a student, and its list didn't narrow as you typed).
+  // All names A–Z at once, each letter keeps the names that start with it, ↑↓ light one,
+  // Enter or a click opens the note window for that student.
   var win = _stWin('snPickWin', 'Student note', 'Who is it for', typeof PEN_ICON === 'string' ? PEN_ICON : '',
     "<label class='field-label' for='snWho'>Student</label>" +
-    "<input class='rpm-field sn-who' id='snWho' list='snRoster' autocomplete='off'>" +
-    "<datalist id='snRoster'>" + (_imRoster || []).map(function (n) { return "<option value='" + _snEsc(n) + "'>"; }).join('') + "</datalist>" +
-    "<div class='im-log-foot im-log-foot-all'><span id='snPickStatus' class='sn-status'></span>" +
-      "<button type='button' class='link-btn bright' id='snPickBtn' data-tip='Opens the student note window.' data-tip-left>Next</button></div>");
+    "<span class='sn-pick'><span class='cal-search'><svg viewBox='0 0 16 16' aria-hidden='true'><circle cx='7' cy='7' r='4.5'/><path d='M10.4 10.4 14 14'/></svg>" +
+      "<input class='rpm-field' id='snWho' aria-label='Find a student' autocomplete='off'></span>" +
+      "<span class='cash-dd-list' id='snPickList' hidden></span></span>");
   win.querySelector('.st-win').classList.add('sn-win');
-  var go = function () {
-    var v = (win.querySelector('#snWho').value || '').trim();
-    var hit = (_imRoster || []).filter(function (n) { return n.toLowerCase() === v.toLowerCase(); })[0];
-    if (!hit) { rpmHalf(win.querySelector('#snPickStatus'), v ? 'Not a student' : 'Pick a student'); return; }
-    win.remove();
-    _calSchedView(hit, { from: from || 'Student Notes', note: true });
+  var inp = win.querySelector('#snWho'), list = win.querySelector('#snPickList'), hi = 0;
+  var matches = function () {
+    var q = inp.value.trim().toLowerCase();
+    return (_imRoster || []).filter(function (n) { return !q || n.toLowerCase().indexOf(q) === 0; });
   };
-  win.querySelector('#snPickBtn').onclick = go;
-  win.querySelector('#snWho').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-  setTimeout(function () { var t = win.querySelector('#snWho'); if (t) t.focus(); }, 30);
+  var pick = function (n) {
+    if (!n) return;
+    win.remove();
+    _calSchedView(n, { from: from || 'Student Notes', note: true });
+  };
+  var render = function () {
+    if (!document.body.contains(list)) return;
+    if (!_imRoster) { list.hidden = false; list.innerHTML = "<div class='cash-dd-opt'>Loading…</div>"; setTimeout(render, 300); return; }   // the names arrive in the background
+    var m = matches();
+    if (hi >= m.length) hi = 0;
+    list.hidden = !m.length;
+    list.innerHTML = m.map(function (n, i) {
+      return "<button type='button' class='cash-dd-opt" + (i === hi ? ' hi' : '') + "' data-i='" + i + "'>" + _snEsc(n) + "</button>";
+    }).join('');
+    var h = list.querySelector('.hi');
+    if (h) h.scrollIntoView({ block: 'nearest' });
+  };
+  // Hover only moves the light; redrawing under the mouse ate the click on the Calendar (2026-11-09)
+  list.addEventListener('mouseover', function (e) {
+    var b = e.target.closest('.cash-dd-opt[data-i]');
+    if (!b) return;
+    hi = +b.getAttribute('data-i');
+    list.querySelectorAll('.cash-dd-opt').forEach(function (o) { o.classList.toggle('hi', o === b); });
+  });
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('.cash-dd-opt[data-i]');
+    if (b) pick(matches()[+b.getAttribute('data-i')]);
+  });
+  inp.addEventListener('input', function () { hi = 0; render(); });
+  inp.addEventListener('keydown', function (e) {
+    var m = matches();
+    if (!m.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(hi + 1, m.length - 1); render(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(hi - 1, 0); render(); }
+    else if (e.key === 'Enter') { e.preventDefault(); pick(m[Math.min(hi, m.length - 1)]); }
+  });
+  render();
+  setTimeout(function () { inp.focus(); }, 30);
 }
 
 function _snNewWinOld(name, from) {
@@ -316,6 +352,10 @@ function _snInjectStyle() {
     ".sn-lbl{color:var(--muted);font-size:12px;padding-top:6px}" +
     ".sn-text{width:100%;resize:vertical;min-height:70px;box-sizing:border-box}.sn-who{width:240px;max-width:100%;box-sizing:border-box}   /* short, like the other pickers (user, 2026-11-19; was full width) */" +
     ".sn-win{width:min(760px,calc(100vw - 40px))}.sn-win .sn-form{width:100%}" +
+    // Who is it for: the Calendar's search box + name list (2026-11-30), list under the box
+    ".sn-pick{position:relative;display:block;width:240px;max-width:100%}.sn-pick .cal-search{position:relative;display:block;width:100%}" +
+    ".sn-pick .cal-search svg{position:absolute;left:10px;top:calc(50% - 6.5px);width:13px;height:13px;fill:none;stroke-width:1.6;stroke-linecap:round;pointer-events:none}" +
+    ".sn-pick .rpm-field{width:100%;box-sizing:border-box}.sn-pick .cash-dd-list{position:static;display:block;margin-top:6px;max-height:260px}.sn-pick .cash-dd-list[hidden]{display:none}" +
     ".sn-weeks-l{display:block;margin-top:6px}.sn-hint{color:var(--muted);font-size:12px;margin:4px 0 2px}" +
         ".sn-grid{margin-bottom:18px}.sn-strips button{cursor:default!important}" +
     ".sn-picks{color:var(--t-normal);font-size:12px}" +
