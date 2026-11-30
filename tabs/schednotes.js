@@ -400,7 +400,9 @@ function initStudentNotesTab() {
     host.innerHTML =
       '<div class="td-wk-box tdo-box">' + TD_BOLTS + '<div class="settings-title td-wk-title"><span>Student Notes</span>' +
         // + New (user, 2026-11-19): a note typed in by hand, student optional; the To-Do tab's + New look
-        '<span class="tdo-title-btns"><button class="link-btn bright opens-window" onclick="_snNewWin(\'\',\'Student Notes\')" data-tip="Opens a window.\nNew note.">+ New</button></span></div>' +
+        // Copy all (user, 2026-11-30): every open note as plain text, to paste into a Claude chat
+        '<span class="tdo-title-btns"><button class="link-btn sn-copy-btn" onclick="_snCopyAll(this)" aria-label="Copy all" data-tip="Instant.\nCopies every open note as text.">' + COPY_ICON + '</button>' +
+        '<button class="link-btn bright opens-window" onclick="_snNewWin(\'\',\'Student Notes\')" data-tip="Opens a window.\nNew note.">+ New</button></span></div>' +
         '<div class="td-wk-icon">' + PEN_ICON + '</div>' +
         '<div id="snTabList"></div></div>' +
       '<div id="snTabClosedWrap"></div>';
@@ -431,6 +433,27 @@ function _snTabRow(n, num, closed) {
     '<div class="tdo-text">' + (n.name ? '<span class="sn-tab-name">' + _snEsc(n.name) + '</span>\n' : '') + _snEsc(n.note) + '</div>' +
     '<div class="tdo-date">' + _snEsc(day(closed ? n.closed : n.created)) + '</div>' +
     (closed ? '' : '<button class="tdo-del" onclick="_snTabClose(' + n.row + ',this)" data-tip="Instant.\nCloses the note.">×</button>') + '</div>';
+}
+// Copy all: the open notes, newest first, as "1. NAME (Nov 12)\n   note" lines.
+function _snCopyAll(btn) {
+  var day = function (ymd) { if (!ymd) return ''; var d = _snParse(ymd); return SN_MONTHS[d.getMonth()] + ' ' + d.getDate(); };
+  var open = (_snNotes || []).filter(function (n) { return !n.closed; }).sort(function (a, b) { return b.row - a.row; });
+  var text = 'Student Notes (' + open.length + ' open, copied ' + day(_snYmd(new Date())) + ')\n\n' +
+    open.map(function (n, i) {
+      var head = (i + 1) + '. ' + (n.name ? n.name.toUpperCase() : 'NO STUDENT') + (n.created ? ' (' + day(n.created) + ')' : '');
+      return head + '\n   ' + String(n.note || '').split('\n').join('\n   ');
+    }).join('\n\n');
+  // The answer shows in the portal's tooltip right away, icon stays (user, 2026-11-30)
+  var flash = function (msg) {
+    var tipWas = btn.getAttribute('data-tip');
+    btn.setAttribute('data-tip', msg);
+    _rpmTipHide(); _rpmTipShow(btn); rpmTip.on = btn;
+    setTimeout(function () { btn.setAttribute('data-tip', tipWas); if (rpmTip.on === btn) _rpmTipHide(); }, 1600);
+  };
+  if (!open.length) { flash('Nothing to copy'); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { flash('Copied to clipboard'); }, function () { flash('Not copied'); });
+  } else { flash('Not copied'); }
 }
 function _snTabClose(row, btn) {
   var n = (_snNotes || []).filter(function (x) { return x.row === row; })[0];
