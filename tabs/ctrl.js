@@ -357,6 +357,9 @@ function openAuditFixModal(studentName, mode) {
   var fm = document.getElementById("auditFixMode");
   if (fm) fm.textContent = mode === "Repair" ? "Repair" : "Details";
   document.getElementById("auditFixOverlay").style.display = "flex";
+  // The window's own magnifier, as on Today's All (user, 2026-11-25): rest on a lesson to read it bigger.
+  var fxClose = document.querySelector("#auditFixContent .settings-close");
+  if (fxClose && !document.querySelector("#auditFixContent .win-mag")) fxClose.insertAdjacentHTML("beforebegin", '<button class="win-mag' + (typeof _magOn !== "undefined" && _magOn ? ' on' : '') + '" data-mag onclick="magToggle()" aria-label="Magnifier" data-tip="Instant.\nMagnifier: rest the pointer on a lesson\nfor half a second to see it bigger." data-tip-left><span class="hdr-mag-i"></span></button>');
   document.getElementById("auditFixTitle").textContent = studentName;
   document.getElementById("auditFixBody").innerHTML = '<div class="empty-state rpm-loading" style="padding:24px">Loading</div>';
   _loadFixData(studentName);
@@ -799,6 +802,7 @@ function _dxEdit(which, k) {
       document.getElementById("auditFixOverlay").style.display = "none";
       _fixCurrentName = null;
       openAuditLessonLog(nm, disp);
+      window._dxBackTo = nm;   // closing the Log window brings Details back (closeLogPanel)
       return;
     } else {
       title.textContent = "Students Import · not logged";
@@ -823,7 +827,7 @@ function _dxEdit(which, k) {
       };
       line.appendChild(chg);
     } else if (counted) {
-      line.innerHTML = '<span class="fx-hint">Counted in the Counter: take it out there (the trash on the Counter date).</span>';
+      line.innerHTML = '<span class="fx-hint">Counted in the Counter. Take it out there with the trash on the Counter date.</span>';
       var go = _fxBtn("Open Counter date"); line.appendChild(go);
       go.onclick = function() { _dxEdit("counter", k); };
     } else {

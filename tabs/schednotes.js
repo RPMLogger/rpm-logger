@@ -9,7 +9,7 @@
 var _snNotes = null;      // [{row, name, note, week, created, from, closed, how}]
 var _snErr   = '';
 var _snShowClosed = false;
-var SN_WORDS = ['won\'t be here', 'will be on vacation', 'need to move'];   // starter words under the note rows (user, 2026-11-10)
+var SN_WORDS = ['won\'t be here', 'will be on vacation', 'need to move', 'from iMessage'];   // starter words under the note rows (user, 2026-11-10; from iMessage 2026-11-30: a text sent to the wrong number, pasted in)
 var SN_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 function _snEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }

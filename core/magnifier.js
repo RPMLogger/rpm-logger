@@ -27,6 +27,9 @@ function _magPick(el) {
   // Today's All window: a lesson or HW is one short line per comma, so the whole block pops up (user, 2026-11-03).
   var blk = el.closest(".td-all-txt");
   if (blk) return blk;
+  // Audit Details window's lessons: any lesson line pops up whatever its length (user, 2026-11-25).
+  var dxl = el.closest("#auditFixContent .dx-lessons .im-row");
+  if (dxl) { var dxs = dxl.querySelector(".im-s"); return dxs && dxs.textContent.trim() ? dxs : null; }
   // The Today box on the Today tab: a time + name row is short, so it pops up whatever its length (user, 2026-11-03).
   var tdRow = el.closest(".td-today-box .td-mini-row");
   if (tdRow) return tdRow;

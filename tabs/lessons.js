@@ -21,6 +21,9 @@ function closeLogPanel() {
   window._auditResolve = null;
   if (typeof _unfloatLogPanel === "function") _unfloatLogPanel();
   if (typeof _imLogClosed === "function") _imLogClosed();   // Import's docked Log box
+  // Opened from an Audit Details window: closing goes back to that Details window (user, 2026-11-25).
+  var back = window._dxBackTo; window._dxBackTo = null;
+  if (back && typeof openAuditFixModal === "function") openAuditFixModal(back, "Details");
 }
 
 // ─── RENDER: TODAY GRID ──────────────────────────────────────────────────────
