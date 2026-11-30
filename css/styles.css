@@ -5016,6 +5016,7 @@ html body #commsBody .cm-headbox .cm-pcol:has(.lit) .cm-pcap { color: #a8a8a8; }
 .cm-ctx .cm-new-opt.cm-ctx-bad { color: var(--accent); }
 /* A text already in Student Notes: a thin amber border round the bubble (user, 2026-11-11; tried an icon beside it, then a green dot). */
 html body .cm-msg.in.cm-noted { border-color: #9a7836; }   /* amber, 1px, no glow, dimmer (user, 2026-11-11: "not that thick", "not that bright"; was #d4a54a) */
+html body #tab-emails .em-text.em-noted { box-shadow: inset 0 0 0 1px #9a7836; border-radius: 6px; }   /* an email with a Student Note from it: the texts' amber edge, inside so nothing moves (user, 2026-11-30) */
 html body .cm-ctx { min-width: 0; width: auto; padding: 3px 0; }
 html body .cm-ctx .cm-new-opt { font-size: 9px; padding: 5px 12px; }   /* right-click menus (Add to notes, Mark answered, Archive) sized like the pane text (user, 2026-11-11: "too big") */
 .cm-ctx-arw { font-size: 18px; line-height: 0; vertical-align: -2px; margin-right: 3px; }   /* the → bigger than the words (user, 2026-11-11) */

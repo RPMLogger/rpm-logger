@@ -1313,18 +1313,26 @@ function commsNoted(bub) {
   return _snNotes.some(function (x) { return x.name === n.name && x.note === n.note; });
 }
 function commsNoteFrom(bub) {
-  // Saved straight to Student Notes (user, 2026-11-11). No message either way: the mark appears when it
-  // saved; no mark = it didn't.
+  // Saved straight to Student Notes (user, 2026-11-11). No message either way.
+  // Instant (user, 2026-11-30): the mark goes on the moment you click, and the note counts as in Student
+  // Notes right away, so a second click (or a thread redraw) never sends it twice. Apps Script takes a few
+  // seconds; if it fails, the mark comes off again — no mark = it didn't save.
   var n = commsNoteOf(bub), url = getScriptUrl();
   if (!url) return;
+  var tmp = { row: -Date.now(), name: n.name, note: n.note, week: "", picks: "", created: "", from: "comms", closed: "", how: "" };
+  if (typeof _snNotes !== "undefined") { if (!_snNotes) _snNotes = []; _snNotes.push(tmp); }
+  bub.classList.add("cm-noted");
+  var undo = function () {
+    if (typeof _snNotes !== "undefined" && _snNotes) { var i = _snNotes.indexOf(tmp); if (i >= 0) _snNotes.splice(i, 1); }
+    commsMarkNoted();   // the bubble may have been redrawn while saving: clear the mark wherever it is now
+  };
   fetch(url + "?action=addSchedNote&name=" + encodeURIComponent(n.name) + "&note=" + encodeURIComponent(n.note) + "&week=&picks=&from=comms")
     .then(function (r) { return r.json(); })
     .then(function (r) {
-      if (!r.success) return;
-      if (typeof _snNotes !== "undefined") { if (!_snNotes) _snNotes = []; _snNotes.push({ row: r.row || -Date.now(), name: n.name, note: n.note, week: "", picks: "", created: "", from: "comms", closed: "", how: "" }); }
-      bub.classList.add("cm-noted");
+      if (!r.success) return undo();
+      if (r.row) tmp.row = r.row;   // the real sheet row, so the note can be edited / closed from Student Notes
     })
-    .catch(function () {});
+    .catch(undo);
 }
 // 2. ↑ / ↓ move through the conversation list once one is open (user, 2026-11-11). Not while typing.
 document.addEventListener("keydown", function (e) {

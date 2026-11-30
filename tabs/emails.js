@@ -170,6 +170,78 @@ function _emShowBody(key, e, html) {
   // Share wraps it all in one, 2026-11-16 Tianyi Cao): then show it uncut.
   var text = _emPlain(html, key === "students") || (key === "students" ? _emPlain(html, false) : "");
   read.innerHTML = '<div class="em-text">' + (text || "(no text)") + '</div>';
+  _emMarkNoted();
+  if (key === "students" && typeof _snNotes !== "undefined" && !_snNotes && typeof _snLoad === "function") _snLoad(_emMarkNoted);   // notes read once, so the mark shows
+}
+
+// ─── EMAIL → STUDENT NOTE (user, 2026-11-30) ────────────────────────────────
+// Like Comms' texts: right-click the open email (Students mailbox) → Student Note,
+// saved straight away. Select part of it first to note just that; otherwise the
+// whole email. The amber edge on the email = a note from it is in Student Notes.
+// Instant: the mark goes on at the click and comes off again if the save fails.
+function _emFlat(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
+function _emNoteWhen(e) {
+  var d = e.ts ? new Date(e.ts) : null;
+  return d && !isNaN(d) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : (e.date || "");
+}
+function _emNoteName(e) { return e.student || e.name || e.email || ""; }
+// The notes that came from this email: same name, from Emails, their words inside the email's text.
+function _emNotesOf(e, box) {
+  if (typeof _snNotes === "undefined" || !_snNotes || !box) return [];
+  var all = _emFlat(box.textContent), name = _emNoteName(e);
+  return _snNotes.filter(function (x) {
+    if (x.name !== name || x.from !== "emails") return false;
+    var m = /^\(from email\) ([\s\S]*) · [^·]*$/.exec(x.note || "");
+    return !!m && all.indexOf(_emFlat(m[1])) >= 0;
+  });
+}
+function _emMarkNoted() {
+  var box = document.querySelector("#emRead .em-text");
+  if (!box) return;
+  box.classList.toggle("em-noted", !!(_emCur && _emCur.key === "students" && _emNotesOf(_emCur.e, box).length));
+}
+document.addEventListener("contextmenu", function (ev) {
+  var box = ev.target.closest && ev.target.closest("#emRead .em-text");
+  if (!box || !_emCur || _emCur.key !== "students") return;
+  ev.preventDefault();
+  if (typeof commsCloseConvMenu === "function") commsCloseConvMenu();
+  // The selection, when it's inside this email; else the whole email.
+  var sel = window.getSelection ? window.getSelection() : null;
+  var part = sel && !sel.isCollapsed && box.contains(sel.anchorNode) && box.contains(sel.focusNode) ? _emFlat(sel.toString()) : "";
+  var body = part || _emFlat(box.textContent);
+  if (!body || body === "(no text)") return;
+  var e = _emCur.e;
+  var menu = document.createElement("div");
+  menu.className = "cm-new-list cm-ctx";
+  menu.id = "cmCtx";
+  menu.innerHTML = '<button type="button" class="cm-new-opt"><span class="cm-ctx-arw">→</span> Student Note</button>';
+  menu.style.left = ev.clientX + "px";
+  menu.style.top = ev.clientY + "px";
+  document.body.appendChild(menu);
+  menu.onclick = function (x) {
+    x.stopPropagation();
+    menu.remove();
+    _emNoteFrom(e, body);
+  };
+});
+function _emNoteFrom(e, body) {
+  var name = _emNoteName(e), note = "(from email) " + body + " · " + _emNoteWhen(e), url = getScriptUrl();
+  if (!url || !name) return;
+  if (typeof _snNotes !== "undefined" && _snNotes && _snNotes.some(function (x) { return x.name === name && x.note === note; })) return;   // already there: never twice
+  var tmp = { row: -Date.now(), name: name, note: note, week: "", picks: "", created: "", from: "emails", closed: "", how: "" };
+  if (typeof _snNotes !== "undefined") { if (!_snNotes) _snNotes = []; _snNotes.push(tmp); }
+  _emMarkNoted();
+  var undo = function () {
+    if (typeof _snNotes !== "undefined" && _snNotes) { var i = _snNotes.indexOf(tmp); if (i >= 0) _snNotes.splice(i, 1); }
+    _emMarkNoted();
+  };
+  fetch(url + "?action=addSchedNote&name=" + encodeURIComponent(name) + "&note=" + encodeURIComponent(note) + "&week=&picks=&from=emails")
+    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      if (!r.success) return undo();
+      if (r.row) tmp.row = r.row;
+    })
+    .catch(undo);
 }
 
 // The email's HTML → safe portal HTML: escaped text, line breaks, and its links
