@@ -2479,6 +2479,19 @@ a.win-row:hover:where(:not(:disabled)), .win-row.opens:hover:where(:not(:disable
 #imMatNone .lh-none-btn:disabled { opacity: .35; cursor: default; }
 .im-mat-none { margin: 0 0 22px; }
 .lh-up-line { color: color-mix(in srgb, var(--accent2) 70%, transparent); font-size: 11px; padding: 6px 0; }   /* the drop zone while files go up (2026-10-17) */
+/* Screenshots row under the HW drop zone (user, 2026-11-30): thumbnails, a name, Make PDF / Send as is. */
+.lh-shots { margin-top: 12px; cursor: default; text-align: left; font-family: inherit; }   /* inside the FILES box (2026-11-30) */
+.lh-shots:first-child { margin-top: 0; }
+.lh-shots[hidden] { display: none; }
+.lh-shots-head { display: flex; align-items: center; justify-content: space-between; }
+.lh-shots-x, .lh-shot-x { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 4px; }
+.lh-shots-x:hover:where(:not(:disabled)), .lh-shot-x:hover:where(:not(:disabled)) { color: var(--t-normal); }
+.lh-shots-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.lh-shot { position: relative; display: block; }
+.lh-shot img { display: block; height: 64px; max-width: 120px; object-fit: cover; border-radius: 4px; border: 1px solid #2a2a2a; }
+.lh-shot-x { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; padding: 0; border-radius: 50%; background: #111; border: 1px solid #333; font-size: 11px; }
+.lh-shots-row { display: flex; align-items: center; gap: 10px; }
+.lh-shots-row .rpm-field { flex: 1; min-width: 0; }
 #imMatNone .lh-none-btn.pressed { opacity: .4; }   /* pressed: dims, like a finished step (user, 2026-10-17) */
 /* Checklist as a status list (2026-10-06): circle + label, ticks itself; done lines fade. */
 .im-checks { display: flex; flex-direction: column; gap: 8px; }

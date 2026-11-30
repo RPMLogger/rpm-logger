@@ -218,6 +218,61 @@ function uploadFilesToDropbox(folderName, fileList, opts) {
   next(0);
 }
 
+// Screenshots → one PDF, in the browser (user, 2026-11-30: HW screenshots go to
+// Dropbox as one named PDF). Each image is a page, letter-width (612pt), as tall
+// as the image needs, so nothing is cropped. Images are redrawn as JPEG (longest
+// side up to 2000px, white under any transparency) to keep the file small.
+// No library: a minimal PDF with one DCTDecode image per page. → Promise<Blob>
+function imagesToPdf(files) {
+  var enc = new TextEncoder(), pages = [];
+  function load(f) {
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(f), im = new Image();
+      im.onload = function () { URL.revokeObjectURL(u); res(im); };
+      im.onerror = function () { URL.revokeObjectURL(u); rej(new Error("Couldn't read " + f.name)); };
+      im.src = u;
+    });
+  }
+  function toJpeg(im) {
+    var k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight));
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(im.naturalWidth * k));
+    c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    var g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(im, 0, 0, c.width, c.height);
+    return new Promise(function (res) { c.toBlob(res, "image/jpeg", 0.85); })
+      .then(function (b) { return b.arrayBuffer(); })
+      .then(function (buf) { return { w: c.width, h: c.height, data: new Uint8Array(buf) }; });
+  }
+  var chain = Promise.resolve();
+  files.forEach(function (f) { chain = chain.then(function () { return load(f).then(toJpeg).then(function (p) { pages.push(p); }); }); });
+  return chain.then(function () {
+    var parts = [], offs = [], len = 0;
+    function put(x) { var b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; }
+    function obj(n, body) { offs[n] = len; put(n + " 0 obj\n"); body(); put("\nendobj\n"); }
+    var n = pages.length, kids = [];
+    for (var i = 0; i < n; i++) kids.push((3 + i * 3) + " 0 R");
+    put("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+    obj(1, function () { put("<< /Type /Catalog /Pages 2 0 R >>"); });
+    obj(2, function () { put("<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + n + " >>"); });
+    pages.forEach(function (p, i) {
+      var pg = 3 + i * 3, W = 612, H = Math.round(612 * p.h / p.w * 100) / 100;
+      var cs = "q " + W + " 0 0 " + H + " 0 0 cm /Im0 Do Q";
+      obj(pg, function () { put("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /XObject << /Im0 " + (pg + 2) + " 0 R >> >> /Contents " + (pg + 1) + " 0 R >>"); });
+      obj(pg + 1, function () { put("<< /Length " + cs.length + " >>\nstream\n" + cs + "\nendstream"); });
+      obj(pg + 2, function () {
+        put("<< /Type /XObject /Subtype /Image /Width " + p.w + " /Height " + p.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + p.data.length + " >>\nstream\n");
+        put(p.data); put("\nendstream");
+      });
+    });
+    var total = 3 + n * 3, xref = len, x = "xref\n0 " + total + "\n0000000000 65535 f \n";
+    for (var j = 1; j < total; j++) x += String(offs[j]).padStart(10, "0") + " 00000 n \n";
+    put(x + "trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+    return new Blob(parts, { type: "application/pdf" });
+  });
+}
+
 // Everything dropped on a zone, folders included, as a flat list of files. Each
 // file from inside a dropped folder gets `_rpmPath` = "Folder/sub/file.pdf".
 // Hidden files (.DS_Store and friends) are skipped. Calls done(files).

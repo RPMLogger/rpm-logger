@@ -573,7 +573,7 @@ var LOG_HW_PICKER = "rpm-hw";
 function _logHwCan() { return logHw && !logHw.locked && !logHw.noDbx; }   // while uploading too: the next pick waits its turn (2026-10-11)
 function logHwBrowse(ev) {
   if (!_logHwCan()) return;
-  if (ev && ev.target && ev.target.closest && ev.target.closest(".db-file")) return;
+  if (ev && ev.target && ev.target.closest && ev.target.closest(".db-file, .lh-shots")) return;   // the screenshots row in the box (2026-11-30)
   if (!window.showOpenFilePicker) { document.getElementById("logHwInput").click(); return; }
   window.showOpenFilePicker({ id: LOG_HW_PICKER, multiple: true })
     .then(function(handles) { return Promise.all(handles.map(function(h) { return h.getFile(); })); })
@@ -614,9 +614,21 @@ function logHwUploadFolder(input) {
 
 // A pick or drop while one is uploading waits in hw.queue and goes next
 // (2026-10-11): no waiting for each folder before choosing the next.
-function logHwUpload(fileList) {
+function logHwUpload(fileList, asIs) {
   if (!logHw || logHw.locked || !fileList || !fileList.length) return;
   var hw = logHw;
+  // Loose screenshots wait in the screenshots row (user, 2026-11-30): name them, Make PDF (or one
+  // Send as is). Anything in a folder, and every other kind of file, goes up straight away as before.
+  if (!asIs) {
+    var shots = [], rest = [];
+    Array.prototype.forEach.call(fileList, function(f) { (_logHwIsShot(f) ? shots : rest).push(f); });
+    if (shots.length) { hw.shots = (hw.shots || []).concat(shots); _logHwShotsRender(); }
+    if (!rest.length) {
+      if (hw.upMsg === "Reading files" && !hw.uploading) { hw.upMsg = ""; _logHwRender(); }
+      return;
+    }
+    fileList = rest;
+  }
   Array.prototype.forEach.call(fileList, function(f) { hw.mine[String(f.name).toLowerCase()] = 1; });
   hw.queue = hw.queue || [];
   hw.queue.push(Array.prototype.slice.call(fileList));
@@ -645,6 +657,94 @@ function _logHwUploadNext(hw) {
       logHwCheck();   // the new files list
     }
   });
+}
+
+// ── Screenshots row (user, 2026-11-30) ─────────────────────────────────────
+// Under the HW drop zone, only while loose screenshots wait: their thumbnails, a
+// name box and Make PDF (all of them → one PDF, imagesToPdf in core/api.js); with
+// just one, Send as is too. The name is what I'll read later when I look back at
+// their HW. Blank = the HW folder's name. × drops them without sending.
+function _logHwIsShot(f) {
+  return !f._rpmPath && !f.webkitRelativePath && /^image\/(png|jpe?g|webp|gif|bmp)$/i.test(f.type || "");
+}
+var _logHwShotsNode = null;   // kept here: the box's redraw takes it out of the page, then it's put back
+function _logHwShotsEl() {
+  var list = document.getElementById("logHwFiles");
+  if (!list) return null;
+  var el = _logHwShotsNode;
+  if (!el) {
+    el = _logHwShotsNode = document.createElement("div");
+    el.id = "logHwShots";
+    el.className = "lh-shots";
+    el.hidden = true;
+  }
+  // Inside the FILES box, last (user, 2026-11-30: under it the window grew ~175px; the box has the room).
+  // The box redraws its HTML often: _logHwRender puts this same element back each time.
+  if (el.parentNode !== list || list.lastElementChild !== el) list.appendChild(el);
+  return el;
+}
+function _logHwShotsRender() {
+  var el = _logHwShotsEl(), hw = logHw;
+  if (!el) return;
+  (el._urls || []).forEach(function(u) { URL.revokeObjectURL(u); });
+  el._urls = [];
+  el._hw = hw;
+  var shots = hw && hw.shots || [];
+  el.hidden = !shots.length;
+  if (!shots.length) { el.innerHTML = ""; if (hw) _logHwRender(); return; }   // the box's own line back
+  // The order they were taken (a screenshot's file date), then name
+  shots.sort(function(a, b) { return (a.lastModified - b.lastModified) || String(a.name).localeCompare(String(b.name)); });
+  var n = shots.length, busy = !!hw.shotsBusy;
+  var thumbs = shots.map(function(f, i) {
+    var u = URL.createObjectURL(f); el._urls.push(u);
+    return "<span class='lh-shot'><img src='" + u + "' alt=''>" + (busy ? "" : "<button type='button' class='lh-shot-x' onclick='_logHwShotDel(" + i + ")' aria-label='Remove' data-tip='Instant.\nTakes this one out.'>×</button>") + "</span>";
+  }).join("");
+  el.innerHTML =
+    "<div class='lh-shots-head'><span class='field-label'>" + n + (n === 1 ? " screenshot" : " screenshots") + "</span>" +
+      (busy ? "" : "<button type='button' class='lh-shots-x' onclick='_logHwShotsClear()' aria-label='Remove all' data-tip='Instant.\nDrops them, nothing sent.' data-tip-left>×</button>") + "</div>" +
+    "<div class='lh-shots-thumbs'>" + thumbs + "</div>" +
+    "<label class='field-label' for='logHwShotsName'>Name</label>" +
+    "<div class='lh-shots-row'><input class='rpm-field' id='logHwShotsName' autocomplete='off' value='" + inqEsc(hw.shotsName || "") + "'" + (busy ? " disabled" : "") +
+      " oninput='logHw && (logHw.shotsName = this.value)' onkeydown='if (event.key === \"Enter\") { event.preventDefault(); _logHwShotsSend(true); }'>" +
+      (busy ? "<span class='lh-up-line'><span class='rpm-loading'>Making PDF</span></span>" :
+        (n === 1 ? "<button type='button' class='link-btn' onclick='_logHwShotsSend(false)' data-tip='Instant.\nUploads the screenshot itself,\nwith the name if you gave one.'>Send as is</button>" : "") +
+        "<button type='button' class='link-btn bright' onclick='_logHwShotsSend(true)' data-tip='Instant.\nMakes one PDF of them, a page each,\nand uploads it. Enter does too.' data-tip-left>Make PDF</button>") +
+    "</div>";
+  _logHwRender();   // the box drops its "Drag files…" line for them
+}
+function _logHwShotDel(i) {
+  if (!logHw || !logHw.shots || logHw.shotsBusy) return;
+  logHw.shots.splice(i, 1);
+  _logHwShotsRender();
+}
+function _logHwShotsClear() {
+  if (!logHw || logHw.shotsBusy) return;
+  logHw.shots = []; logHw.shotsName = "";
+  _logHwShotsRender();
+}
+function _logHwShotsSend(pdf) {
+  var hw = logHw;
+  if (!hw || hw.locked || hw.shotsBusy || !hw.shots || !hw.shots.length) return;
+  var shots = hw.shots.slice();
+  // A name that's safe as a Dropbox file name; blank = the HW folder's ("HW - DEC 1")
+  var name = String(hw.shotsName || "").replace(/[\/\\:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().replace(/\.pdf$/i, "");
+  var done = function(file) {
+    hw.shots = []; hw.shotsName = ""; hw.shotsBusy = false;
+    if (logHw === hw) { _logHwShotsRender(); logHwUpload([file], true); }
+  };
+  if (!pdf) {
+    var f = shots[0], ext = (/\.[^.]+$/.exec(f.name) || [""])[0];
+    done(name ? new File([f], name + ext, { type: f.type, lastModified: f.lastModified }) : f);
+    return;
+  }
+  hw.shotsBusy = true; _logHwShotsRender();
+  imagesToPdf(shots)
+    .then(function(blob) { done(new File([blob], (name || lessonFolderName(hw.date)) + ".pdf", { type: "application/pdf" })); })
+    .catch(function(e) {
+      hw.shotsBusy = false;
+      if (logHw === hw) _logHwShotsRender();
+      if (typeof rpmToast === "function") rpmToast("fail", "Unsuccessful", "PDF not made: " + (e && e.message || "couldn't read the screenshots."));
+    });
 }
 
 // ── Materials (2026-10-15): files (ticked by Send), video lesson links and
@@ -863,6 +963,9 @@ function _logHwRender() {
   var sent = document.getElementById("logHwSent"), none = document.getElementById("logHwNone");
   if (!hw || !list) return;
   var dim = "<span style='color:var(--muted)'>";
+  // The screenshots row lives in this box (2026-11-30): the redraw below wipes it, so note a name being typed to carry on after
+  var shotsOn = !!(hw.shots && hw.shots.length);
+  var ae = document.activeElement, typing = ae && ae.id === "logHwShotsName" ? [ae.selectionStart, ae.selectionEnd] : null;
   // The zone starts empty (2026-10-07): no "Checking Dropbox…" while it asks
   // whether this lesson was answered already; drops work meanwhile.
   // Reading / uploading / checking (2026-10-17): said in the zone the whole time, files so far above it.
@@ -874,7 +977,8 @@ function _logHwRender() {
   else if (hw.error) list.innerHTML = dim + "Couldn't check their Dropbox.</span>";
   else if (!hw.files.length) list.innerHTML = dim + (hw.noFolder ? "No Dropbox folder named " + inqEsc(hw.name) : "⬆ Drag files or folders or browse") + "</span>";
   else list.innerHTML = _dbDetailsFilesHtml({ items: hw.files, xFn: window._imDocked && !hw.locked ? "_logHwFileDel" : "", xDir: lessonFolderName(hw.date) }) + "<div class='lh-drop-more'><span class='link-btn'>⬆ Drop more here</span></div>";
-  list.classList.toggle("lh-empty", !hw.error && !hw.files.length && !hw.upMsg);
+  if (shotsOn && !hw.files.length && !hw.upMsg && !hw.noDbx && !hw.error) list.innerHTML = "";   // the screenshots instead of "Drag files…"
+  list.classList.toggle("lh-empty", !hw.error && !hw.files.length && !hw.upMsg && !shotsOn);
   list.style.opacity = !hw.filesOn && hw.choice && hw.files.length ? ".4" : "";   // the files aren't this lesson's
   var n = hw.files.length;
   sent.querySelector("span").textContent = n ? "Sent · " + n + (n === 1 ? " file" : " files") : "Sent";
@@ -910,6 +1014,10 @@ function _logHwRender() {
   llRows(_hwRowsBox()).forEach(function(el) { el.disabled = !!hw.locked; });
   var tm = document.getElementById("logHwMic");
   if (tm) tm.disabled = !!(hw.locked || hw.textLocked);
+  var se = _logHwShotsEl();   // the screenshots row: back in the box, and this lesson's (2026-11-30)
+  if (se && se._hw !== hw) _logHwShotsRender();
+  var ni = typing && document.getElementById("logHwShotsName");
+  if (ni) { ni.focus(); try { ni.setSelectionRange(typing[0], typing[1]); } catch (e) {} }
   if (window._imDocked && typeof _imStepsRender === "function") _imStepsRender();
 }
 
