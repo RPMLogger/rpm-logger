@@ -235,7 +235,9 @@ function _emNoteFrom(e, body) {
     if (typeof _snNotes !== "undefined" && _snNotes) { var i = _snNotes.indexOf(tmp); if (i >= 0) _snNotes.splice(i, 1); }
     _emMarkNoted();
   };
-  fetch(url + "?action=addSchedNote&name=" + encodeURIComponent(name) + "&note=" + encodeURIComponent(note) + "&week=&picks=&from=emails")
+  // Hidden Sent at + Source (user, 2026-11-30): the exact time and the Gmail message id.
+  var meta = "&sent=" + encodeURIComponent(e.ts || "") + "&source=" + encodeURIComponent("email " + (e.id || ""));
+  fetch(url + "?action=addSchedNote&name=" + encodeURIComponent(name) + "&note=" + encodeURIComponent(note) + "&week=&picks=&from=emails" + meta)
     .then(function (r) { return r.json(); })
     .then(function (r) {
       if (!r.success) return undo();

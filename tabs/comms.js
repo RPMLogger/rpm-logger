@@ -1326,7 +1326,10 @@ function commsNoteFrom(bub) {
     if (typeof _snNotes !== "undefined" && _snNotes) { var i = _snNotes.indexOf(tmp); if (i >= 0) _snNotes.splice(i, 1); }
     commsMarkNoted();   // the bubble may have been redrawn while saving: clear the mark wherever it is now
   };
-  fetch(url + "?action=addSchedNote&name=" + encodeURIComponent(n.name) + "&note=" + encodeURIComponent(n.note) + "&week=&picks=&from=comms")
+  // Hidden Sent at + Source (user, 2026-11-30): the exact time and which number it came from.
+  var d = commsPaneDetail || commsDetail || {};
+  var meta = "&sent=" + encodeURIComponent(bub.dataset.when || "") + "&source=" + encodeURIComponent("text " + (d.fromNumber || ""));
+  fetch(url + "?action=addSchedNote&name=" + encodeURIComponent(n.name) + "&note=" + encodeURIComponent(n.note) + "&week=&picks=&from=comms" + meta)
     .then(function (r) { return r.json(); })
     .then(function (r) {
       if (!r.success) return undo();
