@@ -359,7 +359,7 @@ function _imRenderStudent(name, lessons) {
     if (mat) {
       var hwBox = mat.closest('.im-sec-box'), matBox = document.createElement('div');
       var head = hwBox.querySelector('.im-sec-head').cloneNode(true), list = hwBox.querySelector('.im-list').cloneNode(false), files = mat.parentNode.cloneNode(false);
-      head.querySelector('.db-cx-t').textContent = 'Material sent';
+      head.querySelector('.db-cx-t').textContent = 'Dropbox material';
       matBox.className = 'im-sec-box';
       while (mat.nextSibling) files.appendChild(mat.nextSibling);
       mat.remove();
@@ -2235,7 +2235,7 @@ function _imStudentHtml(name, lessons, hw, detail, o) {
   // newest first reads 1 2 3 4 from the bottom (4 3 2 1 from the top).
   var newest = _imNewestFirst();
   // Only the 3 newest blocks (12 lessons) show; Show all opens the rest (2026-10-06).
-  var hidden = open ? 0 : Math.max(0, blocks.length - 3);
+  var hidden = 0;   // all blocks, in a box that scrolls like HW assigned (MOCK 2026-12-06; was the 3 newest + Show all)
   var shown = blocks.slice(hidden);
   var order = newest ? shown.slice().reverse() : shown;
   var more = blocks.length > 3 ? '<button class="link-btn im-more" onclick="_imToggleAll(' + n + ')">' +
@@ -2277,8 +2277,8 @@ function _imStudentHtml(name, lessons, hw, detail, o) {
     // Today leaves Notes out (2026-10-09).
     (o.noNotes ? '' : _imSec('Notes', '', '', '<div class="im-notes-in">' + _imNotesBoxHtml(detail, name) + '</div>')) +
     _imSec('History', '<button class="link-btn im-sort-btn" onclick="_imToggleSort()" data-tip="Instant.\nFlips the list.">' + (_imNewestFirst() ? 'Newest' : 'Oldest') + '</button>',
-      '', items.length ? html + more : 'No lessons logged yet') +
-    _imSec('Last homework', '', '', '<div class="db-files db-files-in">' + _imLastHwHtml(hw, name) + '</div>') +
+      '', items.length ? '<div class="im-hh-scroll' + (newest ? '' : ' at-end') + '"><div>' + html + '</div></div>' : 'No lessons logged yet') +
+    _imSec('HW assigned', '', '', '<div class="db-files db-files-in">' + _imLastHwHtml(hw, name, _imHwBlocksHtml(hw, name, blocks, newest, slots)) + '</div>') +
     (o.data ? _imDataHtml(name) : '') +
     // Log lesson, always open, its HW the Dropbox drop area; Checklist, the
     // Trial card's to-do look: done when Schedule, HW and Lesson log are ticked.
@@ -2498,69 +2498,52 @@ function _imLoadHw(name) {
     .catch(function () {});
 }
 
-// Last HW (2026-10-06): the newest lesson with HW, as one lesson-style line
-// (lesson #, how many files, date), then what to practise (the What HW text,
-// 2026-10-15) and its files under it. Lessons with neither don't count;
-// none ever → None. Hide folds the files away.
-var _imHwHide = {};   // key → files folded
-function _imLastHwHtml(hw, name) {
+// HW assigned + Dropbox material (MOCK 2026-12-06; was Last HW, 2026-10-06, the newest only).
+// HW assigned = the HW sentence of every lesson, in History's 1-4 blocks (list, from
+// _imHwBlocksHtml). Dropbox material = every logged lesson that sent files or links, the
+// links and folders under its date. Both follow History's Newest/Oldest and scroll.
+// The "Material sent" marker is where _imRenderStudent cuts the second box off.
+// Show more (live Dropbox read) removed (user, 2026-12-06): everything given goes into the
+// HW Log, so only the logged ones show. Hide removed with it: the box scrolls instead.
+function _imLastHwHtml(hw, name, list) {
   if (!hw) return '<span class="rpm-loading is-inline" style="color:var(--muted)">Loading</span>';
-  var r = hw.rows.filter(function (x) { return x.text || (x.files || []).length || (x.links || []).length; })[0];
-  var k = _imKey(name), out;
-  if (!r) out = '<div class="im-none">None</div>';
-  else {
-    var hide = !!_imHwHide[k], n = (r.files || []).length;
-    var p = String(r.date).split('-');
-    // The HW sentence first with the date on its line; no lesson number; the file count under it
-    // (user, 2026-10-31; was "3 · 22 files · Oct 30" above the sentence).
-    var cnt = n ? n + (n === 1 ? ' file' : ' files') : '';
-    out = '<div class="im-row im-hw-row">' +
-        (r.text ? '<span class="im-hw-text">' + inqEsc(r.text) + '</span>' : '<span class="im-s">' + cnt + '</span>') +
-        '<span class="im-d">' + MONTHS[parseInt(p[1], 10) - 1] + ' ' + parseInt(p[2], 10) + '</span></div>' +
-      // A "Material sent" header over the folders in place of the file count (user, 2026-10-31).
-      (r.text && n ? '<div class="im-hw-count im-hw-mat">Material sent</div>' : '') +
-      (r.links || []).map(function (l) {
-        return '<div class="im-hw-link"><span>' + (l.kind === 'Video' ? 'Video lesson' : 'Link') + '</span>' +
-          '<a href="' + inqEsc(l.url) + '" target="_blank" rel="noopener">' + inqEsc(l.url) + '</a></div>';
-      }).join('') +
-      (hide || !n ? '' : '<div class="im-hw-files">' + _dbDetailsFilesHtml({ foldersOnly: true, items: r.files.map(function (x) { return { name: x.split('/').pop(), path: x }; }) }) + '</div>');
-  }
-  // Show more (2026-10-07): under the last HW, everything in their Dropbox
-  // folder now (the daily clean-up keeps it to ~15 days). Read only on press.
-  var x = _imDbx[k] || {};
-  if (x.open) out += '<div class="im-year im-dbx-head">' + DBX_LOGO.replace('class="win-icon"', 'class="im-dbx-logo"') + 'DROPBOX</div><div class="im-dbx">' +
-    (x.loading ? '<div class="im-none rpm-loading">Loading</div>' :
-     x.error ? '<div class="im-none">' + inqEsc(x.error) + '</div>' :
-     x.items.length ? _dbDetailsFilesHtml({ items: x.items }) : '<div class="im-none">Empty</div>') + '</div>';
-  var n2 = _auEsc(JSON.stringify(name));
-  return out + '<div class="im-hw-btns">' +
-    (r && (r.files || []).length ? '<button class="link-btn im-more" onclick="_imToggleHw(' + n2 + ')">' + (_imHwHide[k] ? 'Show files' : 'Hide') + '</button>' : '') +
-    '<button class="link-btn im-more" onclick="_imToggleDbx(' + n2 + ')" data-tip="Instant.\nReads their Dropbox folder.">' + (x.open ? 'Show less' : 'Show more') + '</button></div>';
+  var sent = hw.rows.filter(function (x) { return (x.files || []).length; });   // newest first; files only, no links (user, 2026-12-06)
+  var newest = _imNewestFirst(), yr = new Date().getFullYear();
+  if (!newest) sent = sent.slice().reverse();
+  var mat = sent.map(function (r) {
+    var p = String(r.date).split('-'), y = parseInt(p[0], 10);
+    return '<div class="im-dm-item"><div class="im-dm-main">' +
+        ((r.files || []).length ? _dbDetailsFilesHtml({ foldersOnly: true, items: r.files.map(function (x) { return { name: x.split('/').pop(), path: x }; }) }) : '') +
+      '</div><span class="im-d">' + MONTHS[parseInt(p[1], 10) - 1] + ' ' + parseInt(p[2], 10) + (y !== yr ? ', ' + y : '') + '</span></div>';
+  }).join('');
+  return (list || '<div class="im-none">None</div>') +
+    (mat ? '<div class="im-hw-count im-hw-mat">Material sent</div><div class="im-hh-scroll' + (newest ? '' : ' at-end') + '"><div>' + mat + '</div></div>' : '');
 }
-var _imDbx = {};   // key → { open, loading, items, error }: Show more's Dropbox list
-function _imToggleDbx(name) {
-  var k = _imKey(name), x = _imDbx[k] = _imDbx[k] || {};
-  x.open = !x.open;
-  if (x.open && !x.items && !x.loading) {
-    x.loading = true;
-    // Just this student's folder (getHwPending all=1), not the whole Dropbox.
-    fetch(getScriptUrl() + '?action=getHwPending&all=1&name=' + encodeURIComponent(name) + '&lessonDate=' + _tdYmd())
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        x.loading = false;
-        if (!d.success) { x.error = 'Could not read Dropbox.'; return; }
-        x.items = d.files || [];
-        x.error = d.noFolder ? 'No Dropbox folder named ' + name : null;
-      })
-      .catch(function () { x.loading = false; x.error = 'No answer from Google.'; })
-      .then(function () { if (!x.error) x.error = null; else x.items = null; _imRedraw(); });
-  }
-  _imRedraw();
-}
-function _imToggleHw(name) {
-  var k = _imKey(name);
-  _imHwHide[k] = !_imHwHide[k];
-  _imRedraw();
+// HW assigned in the lessons' own 1-4 blocks (MOCK 2026-12-06): History's blocks, order and
+// year heads, each lesson's HW Log sentence matched by date (user: "it matches").
+function _imHwBlocksHtml(hw, name, blocks, newest, slots) {
+  if (!hw) return null;
+  var by = {};
+  hw.rows.forEach(function (r) { if (!by[r.date]) by[r.date] = r; });
+  var last = hw.rows.filter(function (x) { return x.text; })[0], lastYear = null;
+  var html = (newest ? blocks.slice().reverse() : blocks).map(function (b) {
+    var head = '';
+    if (b.year !== lastYear) { head = '<div class="im-year">' + b.year + '</div>'; lastYear = b.year; }
+    return head + '<div class="im-block">' + slots.map(function (s) {
+      var l = b[s];
+      if (!l) return '<div class="im-row im-empty"><span class="im-n">' + (s + 1) + '</span><span class="im-s">—</span><span class="im-d"></span></div>';
+      var m = String(l.date).match(/^([A-Za-z]{3}) (\d{1,2})$/);
+      var key = m ? l.year + '-' + ('0' + (MONTHS.indexOf(m[1]) + 1)).slice(-2) + '-' + ('0' + m[2]).slice(-2) : '';
+      var r = by[key] || {};
+      return '<div class="im-row' + (last && r === last ? ' im-latest' : '') + '">' +
+        '<span class="im-n">' + (s + 1) + '</span>' +
+        '<span class="im-s">' + (r.text ? inqEsc(r.text) : '<span style="color:var(--muted)">—</span>') + '</span>' +
+        '<span class="im-d">' + inqEsc(l.date) + '</span></div>';
+    }).join('') + '</div>';
+  }).join('');
+  if (!html) return null;
+  // Oldest first puts the newest at the bottom: column-reverse opens the scroll there.
+  return '<div class="im-hh-scroll' + (newest ? '' : ' at-end') + '"><div>' + html + '</div></div>';
 }
 
 // Notes (wrong-number text, payment due) are a box on the page since 2026-10-06.
