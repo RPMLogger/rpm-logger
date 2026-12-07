@@ -549,10 +549,28 @@ function _travelGoReview() {
   var mySeq = ++_travelPreviewSeq;
   if (btn) btn.disabled = true;   // dims with the page; the spinner is mid-screen now (user, 2026-10-23)
   _travelPlanDim(true);   // the page steps back while it gathers the texts (user, 2026-10-21)
-  fetch(_travelPreviewUrl(s.firstOff, s.firstBack))
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
+  // One active trip at a time: the texts page stays shut until the active trip is archived (user, 2026-12-07).
+  // Checked alongside the preview, so it adds no wait.
+  var active = fetch(getScriptUrl() + '?action=getTripSummary').then(function (r) { return r.json(); });
+  Promise.all([fetch(_travelPreviewUrl(s.firstOff, s.firstBack)).then(function (r) { return r.json(); }), active])
+    .then(function (res) {
+      var data = res[0], sum = res[1];
       if (mySeq !== _travelPreviewSeq) return;   // a date changed while it loaded → drop it
+      if (!sum || !sum.success) throw new Error((sum && sum.message) || 'Could not check active trips');
+      if ((sum.active || []).length) {
+        _travelPlanDim(false);
+        if (btn) { btn.disabled = false; btn.classList.remove('tv-busy'); btn.textContent = 'Review dates and messages →'; }
+        var day = function (v) { return typeof ctDay === 'function' ? ctDay(v) : v; }, many = sum.active.length > 1;
+        rpmConfirm({
+          title: many ? 'Trips are still active' : 'A trip is still active',
+          subtitle: many ? 'Archive them first' : 'Archive it first',
+          message: sum.active.map(function (t) { return '→ ' + (t.location ? t.location + ': ' : '') + day(t.tripStart) + ' – ' + day(t.tripEnd); }).join('\n') +
+            '\n\n→ Archive ' + (many ? 'them' : 'it') + ' in Active Trips, then come back to review this one.',
+          confirmLabel: 'Active Trips',
+          className: 'tv-golive-dlg'
+        }).then(function (ok) { if (ok && typeof ctOpen === 'function') ctOpen(); });
+        return;
+      }
       if (!data.success) throw new Error(data.message || 'unknown');
       if (!data.totalLessons) { _travelPlanDim(false); if (btn) { btn.disabled = false; btn.classList.remove('tv-busy'); btn.textContent = 'No lessons to cancel'; } return; }
       s.preview = data;

@@ -538,6 +538,12 @@ function ctCard(t) {
   var studs = t.students.map(function (s) { return { s: s, name: s.name, state: ctState(s) }; });
   var by = function (st) { return studs.filter(function (x) { return x.state === st; }); };
   var reply = by("reply"), failed = by("failed"), waiting = by("waiting"), ok = by("confirmed");
+  // Archive opens when everyone confirmed, OR once Back teaching has passed (user, 2026-12-07):
+  // a finished trip's late replies go to the next trip, so its unconfirmed rows can never clear.
+  var over = String(t.tripEnd || "") < _dateToYmd(new Date()), canArch = ok.length === studs.length || over;
+  var archTip = ok.length === studs.length ? "Asks first.\nMoves this trip to Past Trips." :
+    over ? "Asks first.\nThe trip is over.\nMoves it to Past Trips, " + (studs.length - ok.length) + " unconfirmed." :
+    "Locked.\nUntil every student is confirmed\nor the trip is over.";
   wrap.innerHTML =
     "<div class='db-cx-head im-sec-head im-main-head tv-sec-head ts-sec-head'><label class='field-label db-cx-t im-main-t'>Trip</label></div>" +
     "<div class='ann-facts-box'><div class='ann-facts'>" +
@@ -547,8 +553,8 @@ function ctCard(t) {
       "<span class='ann-fact-k'>Confirmed</span><span class='ann-fact-v'>" + ok.length + " / " + studs.length + "</span></div></div>" +
     "<div class='ann-acts ann-nudge-foot'>" +
       // Archive replaces "Active Trips →" (user, 2026-12-07): this window IS Active Trips now. Locked until all confirmed.
-      "<button class='link-btn ts-archive-btn opens-window' data-a='archive'" + (ok.length === studs.length ?
-        " data-tip='Asks first.\nMoves this trip to Past Trips.' data-tip-wrap" : " disabled data-tip='Locked.\nUntil every student is confirmed.' data-tip-wrap") +
+      "<button class='link-btn ts-archive-btn opens-window' data-a='archive'" + (canArch ? "" : " disabled") +
+        " data-tip='" + archTip + "' data-tip-wrap" +
         ">" + (typeof TRAY_IN_ICON !== "undefined" ? TRAY_IN_ICON : "") + "<span>Archive</span></button>" +
       "<button class='link-btn' data-a='nudge'" + (waiting.length ? " data-tip='Asks first.\nTexts each awaiting student a short reminder to reply Y.\nShows in their conversation.' data-tip-wrap data-tip-left" : " disabled data-tip='Locked.\nNobody is awaiting.' data-tip-wrap data-tip-left") + ">Nudge " +
       (waiting.length ? waiting.length + " awaiting" : "") + "</button></div>";
@@ -593,7 +599,7 @@ function ctCard(t) {
   g.querySelectorAll("[data-sort]").forEach(function (b) { b.onclick = function () { annSort = b.dataset.sort; paintList(); }; });
   paintList();
   var ab = wrap.querySelector("[data-a='archive']");
-  if (ok.length === studs.length) ab.onclick = function () { ctArchive(t, ab); };
+  if (canArch) ab.onclick = function () { ctArchive(t, ab, studs.length - ok.length); };
   var nb = wrap.querySelector("[data-a='nudge']");
   if (waiting.length) nb.onclick = function () { ctNudge(waiting.map(function (x) { return x.s; })); };
   return wrap;
@@ -634,11 +640,13 @@ function ctNudge(list) {
 }
 
 // Archive: the same ask + archiveTrip the Active Trips tab used.
-function ctArchive(t, btn) {
+function ctArchive(t, btn, unconf) {
   rpmConfirm({
     title: "Archive this trip?",
     subtitle: "Upon activation",
-    message: "→ Moves this trip to Past Trips.\n\n→ Nothing is sent to anyone.",
+    message: "→ Moves this trip to Past Trips.\n\n" +
+      (unconf ? "→ " + unconf + " student" + (unconf === 1 ? "" : "s") + " never confirmed. They stay unconfirmed in Past Trips.\n\n" : "") +
+      "→ Nothing is sent to anyone.",
     confirmLabel: "Archive",
     icon: typeof TRAY_IN_ICON !== "undefined" ? TRAY_IN_ICON : undefined,
     className: "tv-golive-dlg"
