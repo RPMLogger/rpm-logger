@@ -53,13 +53,15 @@ function _travelRenderPlan() {
   // Two dates in one full-width frame: the first half washed red, the second green.
   // Leaving on / Back on in a Reviews dashboard card like Where to (user, 2026-11-25): label, picker, plane per row.
   var pair = function (a, b) {
-    var row = function (lab, id, cls, ico) {
+    var row = function (lab, id, cls, ico, end) {
       return "<div class='tv-place-row tv-date-row'><span class='tv-place-l'>" + lab + "</span>" +
-        "<div id='" + id + "' class='tv-date2 " + cls + "'></div><div class='tv-date-ico2'>" + ico + "</div></div>";
+        "<div id='" + id + "' class='tv-date2 " + cls + "'></div><div class='tv-date-ico2'>" + ico + "</div>" + (end || '') + "</div>";
     };
     return "<div class='rv-card tv-place-card tv-dates-card'>" +
       row('Leaving on', a, 'tv-date-off', PLANE_UP_ICON) +
-      row('Back on', b, 'tv-date-back', "<span class='tv-ico-back'>" + PLANE_UP_ICON + "</span>") +
+      // Set inside the dates plate, right, on the Back on date box's line (user, 2026-12-06; was under the plate, left)
+      row('Back on', b, 'tv-date-back', "<span class='tv-ico-back'>" + PLANE_UP_ICON + "</span>",
+        "<div class='tv-dates-foot tv-dates-foot-in'><button class='link-btn red' id='travelSetBtn' onclick='_travelSetDates()' data-tip='Instant.\nSets the dates and counts the lessons.\nNothing is sent.' data-tip-left data-tip-wrap></button></div>") +
     "</div>";
   };
 
@@ -76,15 +78,12 @@ function _travelRenderPlan() {
       _escapeHtml(_travelState.location || '') + "' oninput='_travelPlaceInput(this.value)'></div></div></div></div>" +
     "<div class='td-wk-box tv-rack'>" + (typeof TD_BOLTS === 'string' ? TD_BOLTS : '') + rackTitle('Set dates') + "<div class='tv-rack-body tv-dash'>" +   // boxed like Set vacation place (user, 2026-10-23)
     // The steps as a list like the legend's: the number where its circle sits (user, 2026-10-19).
+    // Set dates + Set buffer in one rack: the calendar picks dates too (user, 2026-12-06; were two racks).
     "<div class='tv-sec-note tv-steps'><span><i>•</i>Adjust vacation dates on the date picker or by clicking on the calendar</span><span><i>•</i>Press Set</span></div>" +
     pair('travelLeavingSlot', 'travelArrivingSlot') +
-    "<div class='tv-dates-foot'><button class='link-btn red' id='travelSetBtn' onclick='_travelSetDates()' data-tip='Instant.\nSets the dates and counts the lessons.\nNothing is sent.' data-tip-left data-tip-wrap></button></div>" +
-    "</div></div>" +
-    "<div class='td-wk-box tv-rack'>" + (typeof TD_BOLTS === 'string' ? TD_BOLTS : '') + rackTitle('Set buffer') + "<div class='tv-rack-body tv-dash'>" +   // boxed with its calendar (user, 2026-10-23)
-    "<div class='tv-buf-top'>" +   // steps left, the calendar's key on the right (user, 2026-10-19)
-    "<div class='tv-sec-note tv-steps'><span><i>•</i>Click on the dates to activate buffer</span><span><i>•</i>Use keyboard arrows to add buffer days</span></div>" +
-    // The calendar's key lives here: first day off, first day teaching and buffer are all set in this section (user, 2026-10-19).
-    "</div>" +
+    // Set buffer keeps its title + steps after the dates plate, in the same rack (user, 2026-12-06).
+    "<div class='tv-buf-in'>" + rackTitle('Set buffer') +
+    "<div class='tv-sec-note tv-steps'><span><i>•</i>Click on the dates to activate buffer</span><span><i>•</i>Use keyboard arrows to add buffer days</span></div></div>" +
     // The calendar under it still follows the dates above.
     "<div class='rv-card tv-place-card tv-cal-plate'><div class='tv-cal-cols' id='travelCalMonths'></div>" +
     "<div class='tv-cal-legend tv-buf-key'>" +

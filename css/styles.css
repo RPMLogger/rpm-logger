@@ -7212,7 +7212,7 @@ html body #travelBody .tv-place-in { width: 100%; font-size: 11px; padding: 5px 
 html body #travelBody .tv-place-card { border-radius: 10px; padding: 17px 18px; margin: 16px 64px 0 28px; max-width: 580px; }
 html body #travelBody .tv-place-in { padding: 9px 12px; border-radius: 9px; }
 html body #travelBody .tv-place-row:not(.tv-date-row) { grid-template-columns: 204px 195px; }   /* Where to box lines up with the date pickers (user, 2026-12-06; was 170px) */
-html body #travelBody .tv-date-row { grid-template-columns: 104px 100px 300px; }   /* plane right after Leaving on / Back on, pickers a bit right (user, 2026-12-06; was 170px 300px 46px, plane far right) */
+html body #travelBody .tv-date-row { grid-template-columns: 104px 100px 260px; }   /* plane right after Leaving on / Back on, pickers a bit right (user, 2026-12-06; was 170px 300px 46px, plane far right) */
 html body #travelBody .tv-date-row .tv-place-l { order: 0; }
 html body #travelBody .tv-date-row .tv-date-ico2 { order: 1; }
 html body #travelBody .tv-date-row .tv-date2 { order: 2; }
@@ -7225,6 +7225,9 @@ html body #travelBody .tv-date-ico2 .tv-ico-back svg { transform: rotate(180deg)
 html body #travelBody .tv-dates-card { max-width: 580px; }   /* same width as the Where to plate (user, 2026-11-25) */
 html body #travelBody .tv-dates-card.is-locked .tv-date-row { opacity: 0.35; transition: opacity .15s; }
 html body #travelBody .tv-cal-plate { margin-top: 22px; }
+html body #travelBody .tv-buf-in { margin-top: 40px; }   /* Set buffer title + steps inside the Set dates rack, after the dates plate (user, 2026-12-06) */
+html body #travelBody .tv-date-row { grid-template-columns: 104px 100px 260px 1fr; }   /* 4th column: Set on the Back on row; pickers 260px to make room (user, 2026-12-06; was 300) */
+html body #travelBody .tv-dates-foot-in { order: 3; justify-self: end; margin: 0; }   /* Set right, on the Back on date box's line (user, 2026-12-06) */
 html body #tab-travel.tv-split #travelCalMonths { background-color: transparent; }   /* the plate's own background (user, 2026-11-25) */
 html body #tab-travel.tv-split #travelCalMonths .tv-cal-day:is(.is-travel, .is-off, .is-back) span { background: #1c1c1c; }   /* rings filled with the plate colour */
 html body #tab-travel.tv-split #travelCalMonths { background: none; border: 0; border-radius: 0; padding: 0; }   /* no frame, no band: the plate is the background and the border (user, 2026-11-25) */
