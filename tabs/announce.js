@@ -443,3 +443,215 @@ function annSend(nudge, picked, text) {
     });
   });
 }
+
+// ─── ACTIVE TRIPS IN COMMS (user, 2026-12-06) ───────────────────────────────
+// A summary of Active Trips where the replies land: an "Active Trips" button in
+// the Comms title row (only while a trip is active) opens a window in the
+// Announcements Confirmations look — the trip's facts, who confirmed / needs a
+// reply / is awaiting, a name opens their conversation, Nudge texts the awaiting.
+// It replaced the Active Trips tab (user, 2026-12-07): Archive is here, past trips are
+// Archive ▾ → Past Trips. Backend: getTripSummary, nudgeTravel (one row per call),
+// archiveTrip — nothing new in Apps Script. Trip Plan's "Active Trips →" opens it.
+var ctData = null;
+
+// A knob in the Comms rack like Templates / Announcements / Others, between Announcements and Others.
+setInterval(function () {
+  var oth = document.getElementById("commsOthersBtn");
+  if (!oth || typeof commsKnobSvg !== "function") return;
+  var col = document.getElementById("cmTripCol");
+  if (!col) {
+    col = document.createElement("span");
+    col.className = "cm-pcol";
+    col.id = "cmTripCol";
+    col.innerHTML = "<button class='cm-knob' id='commsTripBtn' data-tip='Opens a window.&#10;Who confirmed the trip text,&#10;who needs a reply. Nudge the rest.'>" + commsKnobSvg() + "</button>" +
+      "<span class='cm-pcap'>Active Trips</span>";
+    col.querySelector("button").onclick = function () { ctOpen(); };
+    var othCol = oth.closest(".cm-pcol");
+    othCol.parentNode.insertBefore(col, othCol);
+  }
+  // Only while a trip is active (Comms loads the trips for Manual confirm).
+  col.hidden = !(typeof commsTrips === "object" && commsTrips && Object.keys(commsTrips).length);
+}, 700);
+
+function ctWin() {
+  var w = document.getElementById("ctOverlay");
+  if (w) return w;
+  w = document.createElement("div");
+  w.className = "im-notes-back cm-win-back";
+  w.id = "ctOverlay";
+  w.onclick = function (e) { if (e.target === w) ctClose(); };
+  w.innerHTML = '<div class="td-student cm-win ann-win ct-win"><div class="settings-title im-title"><span>Active Trips<span class="win-sub"> · Confirmations</span></span>' +
+    '<span class="cm-oth-acts"><button class="settings-close" onclick="ctClose()">✕</button></span></div>' +
+    '<div id="ctBody"></div></div>';
+  document.body.appendChild(w);
+  return w;
+}
+function ctClose() { var w = document.getElementById("ctOverlay"); if (w) w.classList.remove("open"); }
+document.addEventListener("keydown", function (e) {
+  var w = document.getElementById("ctOverlay");
+  if (e.key === "Escape" && w && w.classList.contains("open") && !document.querySelector(".rpm-dlg-overlay")) ctClose();
+});
+
+function ctOpen() {
+  ctWin().classList.add("open");
+  ctData = null;
+  ctLoad();
+}
+function ctLoad() {
+  var body = document.getElementById("ctBody"), url = getScriptUrl();
+  if (!body || !url) return;
+  if (!ctData) body.innerHTML = '<div class="empty-state rpm-loading">Loading</div>';
+  fetch(url + "?action=getTripSummary")
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || !d.success) { body.innerHTML = '<div class="empty-state">' + annEsc((d && d.message) || "Could not load") + '</div>'; return; }
+      ctData = d;
+      ctRender();
+    })
+    .catch(function () { body.innerHTML = '<div class="empty-state">Connection failed</div>'; });
+}
+
+// The Travel sheet row → the Announcements states.
+function ctState(s) {
+  if (s.confirmedAt) return "confirmed";
+  if (s.needsReview) return "reply";
+  if (!s.phone) return "failed";
+  return "waiting";
+}
+function ctDay(v) {
+  var m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  var d = m ? new Date(+m[1], m[2] - 1, +m[3]) : new Date(v);
+  return isNaN(d) ? String(v || "–") : d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+function ctRender() {
+  var body = document.getElementById("ctBody");
+  var trips = (ctData && ctData.active) || [];
+  body.innerHTML = "";
+  if (!trips.length) { body.innerHTML = '<div class="empty-state">No active trip</div>'; return; }
+  trips.slice().reverse().forEach(function (t) { body.appendChild(ctCard(t)); });   // the newest trip on top
+}
+
+function ctCard(t) {
+  var wrap = document.createElement("div");
+  wrap.className = "ann-card ct-card";
+  var studs = t.students.map(function (s) { return { s: s, name: s.name, state: ctState(s) }; });
+  var by = function (st) { return studs.filter(function (x) { return x.state === st; }); };
+  var reply = by("reply"), failed = by("failed"), waiting = by("waiting"), ok = by("confirmed");
+  wrap.innerHTML =
+    "<div class='db-cx-head im-sec-head im-main-head tv-sec-head ts-sec-head'><label class='field-label db-cx-t im-main-t'>Trip</label></div>" +
+    "<div class='ann-facts-box'><div class='ann-facts'>" +
+      "<span class='ann-fact-k'>Place</span><span class='ann-fact-v'>" + annEsc(t.location || "–") + "</span>" +
+      "<span class='ann-fact-k'>First day off</span><span class='ann-fact-v'>" + annEsc(ctDay(t.tripStart)) + "</span>" +
+      "<span class='ann-fact-k'>Back teaching</span><span class='ann-fact-v'>" + annEsc(ctDay(t.tripEnd)) + "</span>" +
+      "<span class='ann-fact-k'>Confirmed</span><span class='ann-fact-v'>" + ok.length + " / " + studs.length + "</span></div></div>" +
+    "<div class='ann-acts ann-nudge-foot'>" +
+      // Archive replaces "Active Trips →" (user, 2026-12-07): this window IS Active Trips now. Locked until all confirmed.
+      "<button class='link-btn ts-archive-btn opens-window' data-a='archive'" + (ok.length === studs.length ?
+        " data-tip='Asks first.\nMoves this trip to Past Trips.' data-tip-wrap" : " disabled data-tip='Locked.\nUntil every student is confirmed.' data-tip-wrap") +
+        ">" + (typeof TRAY_IN_ICON !== "undefined" ? TRAY_IN_ICON : "") + "<span>Archive</span></button>" +
+      "<button class='link-btn' data-a='nudge'" + (waiting.length ? " data-tip='Asks first.\nTexts each awaiting student a short reminder to reply Y.\nShows in their conversation.' data-tip-wrap data-tip-left" : " disabled data-tip='Locked.\nNobody is awaiting.' data-tip-wrap data-tip-left") + ">Nudge " +
+      (waiting.length ? waiting.length + " awaiting" : "") + "</button></div>";
+  var mark = function (st) {
+    return st === "reply" ? "<i class='ann-star'>★</i>" : st === "failed" ? "<i class='ann-x'>✕</i>" : "<i class='db-box'></i>";
+  };
+  var legend = "<div class='ann-legend'>" +
+    "<span class='db-check on'><i class='db-box'></i>Confirmed <b>" + ok.length + "</b></span>" +
+    "<span class='db-check'><i class='ann-star'>★</i>Needs reply <b>" + reply.length + "</b></span>" +
+    "<span class='db-check'><i class='db-box'></i>Awaiting <b>" + waiting.length + "</b></span>" +
+    (failed.length ? "<span class='db-check'><i class='ann-x'>✕</i>No phone <b>" + failed.length + "</b></span>" : "") + "</div>";
+  var g = document.createElement("div");
+  g.innerHTML =
+    "<div class='db-cx-head im-sec-head im-main-head tv-sec-head ts-sec-head ann-to-head'><label class='field-label db-cx-t im-main-t'>Responses</label>" +
+      "<span class='ann-to-acts'><button class='link-btn' data-sort='az' data-tip='Instant.\nNames A to Z.' data-tip-left>A–Z</button>" +
+      "<button class='link-btn' data-sort='status' data-tip='Instant.\nNeeds reply first, then awaiting, then confirmed.' data-tip-left>Status</button></span></div>" +
+    legend + "<div class='ann-to ann-conf-list'></div>";
+  var foot = wrap.querySelector(".ann-acts");
+  wrap.insertBefore(g, foot);
+  var box = g.querySelector(".ann-conf-list");
+  var paintList = function () {
+    var arr = studs.slice().sort(function (x, y) {
+      return (annSort === "status" ? (ANN_RANK[x.state] - ANN_RANK[y.state]) : 0) || x.name.localeCompare(y.name);
+    });
+    box.innerHTML = "";
+    arr.forEach(function (x) {
+      var s = x.s, n = document.createElement("span");
+      n.className = "db-check ann-conf ann-st-" + x.state + (x.state === "confirmed" ? " on" : "");
+      n.innerHTML = mark(x.state) + annEsc(x.name);
+      var nm = String(s.notes || "").match(/Nudged (\d{4})-(\d{2})-(\d{2})/);
+      var why = x.state === "reply" ? "Needs reply: “" + (s.replyText || "") + "”" :
+        x.state === "confirmed" ? "Confirmed " + ctDay(s.confirmedAt) + (s.method ? " · " + String(s.method).toLowerCase() : "") :
+        x.state === "failed" ? "No phone on file. Not texted." :
+        (nm ? "Awaiting. Nudged " + new Date(+nm[1], nm[2] - 1, +nm[3]).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Awaiting");
+      n.setAttribute("data-tip", why + "\nOpens their conversation.");
+      n.setAttribute("data-tip-wrap", "");
+      n.onclick = function () { ctClose(); annOpenConversation(x.name); };
+      box.appendChild(n);
+    });
+    g.querySelectorAll("[data-sort]").forEach(function (b) { b.classList.toggle("ann-sort-on", b.dataset.sort === annSort); });
+  };
+  g.querySelectorAll("[data-sort]").forEach(function (b) { b.onclick = function () { annSort = b.dataset.sort; paintList(); }; });
+  paintList();
+  var ab = wrap.querySelector("[data-a='archive']");
+  if (ok.length === studs.length) ab.onclick = function () { ctArchive(t, ab); };
+  var nb = wrap.querySelector("[data-a='nudge']");
+  if (waiting.length) nb.onclick = function () { ctNudge(waiting.map(function (x) { return x.s; })); };
+  return wrap;
+}
+
+// Nudge every awaiting student: the same short reminder Active Trips' Nudge sends, one call per student.
+function ctNudge(list) {
+  rpmConfirm({
+    title: "Warning!",
+    subtitle: "Upon activation",
+    message: "→ " + list.length + " student" + (list.length === 1 ? "" : "s") + " get a short reminder to read the trip text and reply Y.\n" +
+             "→ Sent texts can't be taken back.",
+    confirmLabel: "Nudge",
+    icon: typeof WARN_ICON !== "undefined" ? WARN_ICON : undefined,
+    danger: true,
+    className: "tv-golive-dlg ann-send-dlg"
+  }).then(function (ok) {
+    if (!ok) return;
+    var url = getScriptUrl(); if (!url) return;
+    var win = document.querySelector("#ctOverlay .ct-win"), btn = win.querySelector("[data-a='nudge']"), failed = [];
+    rpmBusy(win, btn, true, "Sending");
+    var next = function (i) {
+      if (i >= list.length) {
+        rpmBusy(win, btn, false);
+        if (failed.length) rpmAlert({ title: "Some texts didn't go out", message: failed.join("\n") });
+        ctLoad();
+        if (typeof loadCommsInbox === "function") loadCommsInbox();
+        return;
+      }
+      var s = list[i];
+      fetch(url + "?action=nudgeTravel&row=" + encodeURIComponent(s.row))
+        .then(function (r) { return r.json(); })
+        .catch(function () { return { success: false, message: "Connection error" }; })
+        .then(function (d) { if (!d || !d.success) failed.push(s.name + ": " + ((d && d.message) || "failed")); next(i + 1); });
+    };
+    next(0);
+  });
+}
+
+// Archive: the same ask + archiveTrip the Active Trips tab used.
+function ctArchive(t, btn) {
+  rpmConfirm({
+    title: "Archive this trip?",
+    subtitle: "Upon activation",
+    message: "→ Moves this trip to Past Trips.\n\n→ Nothing is sent to anyone.",
+    confirmLabel: "Archive",
+    icon: typeof TRAY_IN_ICON !== "undefined" ? TRAY_IN_ICON : undefined,
+    className: "tv-golive-dlg"
+  }).then(function (ok) {
+    if (!ok) return;
+    var url = getScriptUrl(); if (!url) return;
+    var win = document.querySelector("#ctOverlay .ct-win");
+    rpmBusy(win, btn, true, "Archiving");
+    callScript(url, "archiveTrip", { tripStart: t.tripStart, tripEnd: t.tripEnd }, function (data) {
+      rpmBusy(win, btn, false);
+      if (!data || !data.success) { rpmAlert({ title: "Archive failed", message: (data && data.message) || "Try again." }); return; }
+      ctLoad();
+      if (typeof commsLoadTrips === "function") commsLoadTrips();   // the knob hides once no trip is active
+    });
+  });
+}

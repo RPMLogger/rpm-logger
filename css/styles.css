@@ -5002,6 +5002,10 @@ html body #commsBody .cm-headbox .cm-page-icon { display: none; }   /* no phone 
 html body #commsBody .cm-headbox .td-wk-title { margin-bottom: 0; }
 html body #commsBody .cm-headbox .cm-scope { top: 7.5px; }   /* the round 58px meter, centred in 75 */
 html body #commsBody .cm-headbox .cm-box-btns { top: 13px; right: 138px; }
+/* Four knobs while a trip is active (Active Trips, user 2026-12-06): narrower columns, a touch right, so they clear the centred Texts / Emails switch */
+html body #commsBody .cm-headbox .cm-box-btns:has(#cmTripCol:not([hidden])) { right: 128px; }
+html body #commsBody .cm-headbox .cm-box-btns:has(#cmTripCol:not([hidden])) .cm-pcol { width: 78px; }
+html body #ctOverlay .ct-card + .ct-card { margin-top: 40px; padding-top: 30px; border-top: 1px solid var(--border); }   /* two trips at once: a line between them */
 html body #commsBody .cm-headbox .cm-scope { left: auto; right: 44px; transform: none; }   /* centred under the VU meter (VU 66 wide at 40px in → centre 73px in; 73 - 29) */
 /* Legs like the rack's (user, 2026-11-10: "put legs and align to bottom"): the rack's two feet, 46px in, hanging from the box's
    3px ring and standing on the panes box's ring (so the gap = 21px, was 40). */

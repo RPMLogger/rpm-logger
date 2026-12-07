@@ -807,10 +807,10 @@ function _travelRenderDone(data, snap) {
     "<div class='tv-sec-note tv-steps'><span><i>•</i>Check replies and confirmations in Active Trips</span></div>" +   // step 2 (Secretary's email) dropped (user, 2026-10-20)
     "<div class='tv-live-table'><div class='tv-sum-card'>" + rows + "</div></div>" +
     "<div class='tv-dates-foot'>" +
-      "<button class='link-btn' id='travelToSummary' data-tip='Opens Active Trips.\nReplies and confirmations come in there.' data-tip-left data-tip-wrap>Active Trips →</button>" +
+      "<button class='link-btn' id='travelToSummary' data-tip='Opens a window.\nWho confirmed, who needs a reply. Nudge and archive.' data-tip-left data-tip-wrap>Active Trips →</button>" +
     "</div>";
   section.appendChild(card);
-  document.getElementById('travelToSummary').onclick = function () { if (typeof switchTab === 'function') switchTab('tripsummary'); };
+  document.getElementById('travelToSummary').onclick = function () { if (typeof ctOpen === 'function') ctOpen(); };   // the Comms Active Trips window (user, 2026-12-07; was the tab)
 }
 
 
