@@ -7211,10 +7211,14 @@ html body #travelBody .tv-place-in { width: 100%; font-size: 11px; padding: 5px 
 /* Where to sits in a Reviews dashboard card (user, 2026-11-25): screwed card, label + Next-12-weeks entry box */
 html body #travelBody .tv-place-card { border-radius: 10px; padding: 17px 18px; margin: 16px 64px 0 28px; max-width: 580px; }
 html body #travelBody .tv-place-in { padding: 9px 12px; border-radius: 9px; }
-html body #travelBody .tv-date-row { grid-template-columns: 170px 300px 46px; }
+html body #travelBody .tv-place-row:not(.tv-date-row) { grid-template-columns: 204px 195px; }   /* Where to box lines up with the date pickers (user, 2026-12-06; was 170px) */
+html body #travelBody .tv-date-row { grid-template-columns: 104px 100px 300px; }   /* plane right after Leaving on / Back on, pickers a bit right (user, 2026-12-06; was 170px 300px 46px, plane far right) */
+html body #travelBody .tv-date-row .tv-place-l { order: 0; }
+html body #travelBody .tv-date-row .tv-date-ico2 { order: 1; }
+html body #travelBody .tv-date-row .tv-date2 { order: 2; }
 html body #travelBody .tv-date-row + .tv-date-row { margin-top: 10px; }
 html body #travelBody .tv-date2 > .dtp, html body #travelBody .tv-date2 .dtp-box { display: flex; width: 100%; }
-html body #travelBody .tv-date-ico2 { line-height: 0; color: var(--muted); text-align: right; }
+html body #travelBody .tv-date-ico2 { line-height: 0; color: var(--muted); text-align: left; }
 html body #travelBody .tv-date-ico2 svg { width: 38px; height: 38px; }
 html body #travelBody .tv-date-ico2 svg path:not(:first-child) { transform: scale(0.6); transform-origin: center; transform-box: view-box; }
 html body #travelBody .tv-date-ico2 .tv-ico-back svg { transform: rotate(180deg); }
