@@ -671,10 +671,21 @@ function _travelRenderReview() {
   go.onclick = function() {
     // Warning / Upon activation: what Go live does, an arrow per point (user, 2026-10-21; were dashes) (user, 2026-10-21; was "Delete N lessons across N students?").
     var nL = data.totalLessons, nS = data.totalStudents;
+    // The days off first: first day off (buffer included) to the day before teaching resumes (user, 2026-12-06).
+    // "Days off: X to Y" then "Starting work on: Z" (user, 2026-12-06; was a range + day count).
+    var offA = _ymdToDate(_travelState.firstOff), offB = _ymdToDate(_travelAddDays(_travelState.firstBack, -1)), wk = _ymdToDate(_travelState.firstBack);
+    var offLine = '';
+    if (offA && offB && wk) {
+      var yr = offA.getFullYear() !== wk.getFullYear();
+      var fmt = function (d) { return d.toLocaleDateString('en-US', yr ? { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' }); };
+      offLine = '→ Days off: ' + fmt(offA) + ' to ' + fmt(offB) + '\n' +
+                '→ Starting work on: ' + fmt(wk) + '\n\n';
+    }
     rpmConfirm({
       title: 'Warning!',
       subtitle: 'Upon activation',   // small grey line under it (user, 2026-10-21)
       message:
+        offLine +
         '→ ' + nL + ' lesson' + (nL === 1 ? '' : 's') + ' across ' + nS + ' student' + (nS === 1 ? '' : 's') + ' will be deleted from the calendar.\n\n' +
         '→ ' + (_travelState.testMode ? 'The texts go to YOUR phone (test): ' : 'Each student is texted ') +
           'their last lesson before the trip, the skipped dates and the day they resume.\n\n' +
