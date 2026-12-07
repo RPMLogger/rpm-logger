@@ -91,6 +91,7 @@ function _tdRender() {
     }).join('') + '</div></div>';   // the box ends after the list; the open card goes under it
   body.innerHTML = _tdPlate(head + mini);   // the amp went (user, 2026-11-16)   // the Quick look card window is gone: nothing opened it since 2026-11-01 (user, 2026-11-10)
   _imFixTips(body);
+  if (typeof _imHhFadeAll === 'function') _imHhFadeAll(body);   // edge fades on the scrolling boxes (2026-12-07)
 }
 
 // ── All (user, 2026-11-01) ──────────────────────────────────────────────────

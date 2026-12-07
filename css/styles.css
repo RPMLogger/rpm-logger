@@ -7398,6 +7398,10 @@ body.priv-on :is(#cashAmount, #f2ExPrice, input[id*="amount" i], input[id*="pric
 
 /* HW assigned + Dropbox material (MOCK 2026-12-06): each a box that scrolls; the newest end shows first */
 .im-hh-scroll { max-height: 340px; overflow-y: auto; margin-right: -6px; padding-right: 6px; }
+.im-hh-scroll { overscroll-behavior: contain; }   /* the wheel stays in the box at its ends, never hands off to the page (user, 2026-12-07) */
+.im-hh-scroll.fade-top { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 36px); mask-image: linear-gradient(to bottom, transparent 0, #000 36px); }
+.im-hh-scroll.fade-bot { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 36px); mask-image: linear-gradient(to top, transparent 0, #000 36px); }
+.im-hh-scroll.fade-top.fade-bot { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); }   /* more above and below */
 .im-hh-scroll.at-end { display: flex; flex-direction: column-reverse; }   /* opens at the bottom = the newest */
 .im-hh-scroll > div > .im-year:first-child { padding-top: 0; }
 .im-dm-item { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: start; padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }

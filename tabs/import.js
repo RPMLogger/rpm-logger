@@ -380,6 +380,7 @@ function _imRenderStudent(name, lessons) {
     });
   }
   _imFixTips(body);
+  _imHhFadeAll(body);   // edge fades on the scrolling boxes
   if (!_ck.loaded && !_ck.busy) _ckLoad(function () { if (_imOpen === name && _imLast) _imRenderStudent(name, _imLast.lessons); });
 }
 
@@ -2545,6 +2546,23 @@ function _imHwBlocksHtml(hw, name, blocks, newest, slots) {
   // Oldest first puts the newest at the bottom: column-reverse opens the scroll there.
   return '<div class="im-hh-scroll' + (newest ? '' : ' at-end') + '"><div>' + html + '</div></div>';
 }
+
+// Scrolling boxes (History, HW assigned, Dropbox material; 2026-12-07): the wheel stays in a
+// box (overscroll-behavior in CSS), and an edge fades while there is more past it.
+// Oldest first uses column-reverse, where scrollTop runs from 0 (bottom) to negative (top).
+function _imHhFade(el) {
+  var max = el.scrollHeight - el.clientHeight, st = el.scrollTop;
+  var above = el.classList.contains('at-end') ? max + st : st, below = max - above;
+  el.classList.toggle('fade-top', above > 2);
+  el.classList.toggle('fade-bot', below > 2);
+}
+function _imHhFadeAll(root) {
+  [].forEach.call((root || document).querySelectorAll('.im-hh-scroll'), _imHhFade);
+}
+document.addEventListener('scroll', function (e) {
+  var t = e.target;
+  if (t && t.classList && t.classList.contains('im-hh-scroll')) _imHhFade(t);
+}, true);
 
 // Notes (wrong-number text, payment due) are a box on the page since 2026-10-06.
 var _imDetail = null;   // getStudentDetail reply (notes come from it)
