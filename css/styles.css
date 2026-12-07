@@ -1153,6 +1153,9 @@ input[type="checkbox"]:checked {
 .fc-mark-read { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
           background: none; border: none; padding: 2px 4px; margin-left: 10px; color: var(--t-faint); cursor: pointer; }   /* quiet, beside the flag (user, 2026-10-31) */
 .fc-mark-read:hover { color: var(--text); }
+/* Initiate: first email / text gone out (user, 2026-12-07). Plain words, no colour. */
+.fc-sent { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 1px; text-transform: uppercase;
+           color: var(--muted); white-space: nowrap; }
 .inq-name  { font-family: "Syne", sans-serif; font-size: 16px; font-weight: 400; color: var(--text); }
 .inq-fields { display: grid; grid-template-columns: auto 1fr; gap: 3px 16px; margin-top: 8px; font-family: "DM Mono", monospace; font-size: 11px; line-height: 1.5; }
 .inq-flabel { color: var(--t-faint); white-space: nowrap; }

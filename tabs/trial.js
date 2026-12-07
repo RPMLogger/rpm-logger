@@ -79,7 +79,8 @@ function _trAcceptedCard(a) {
   // Trial. Only the action row differs: Book / send back instead of Yes/No.
   var em = _trEsc(a.email || "");
   return '<div class="inq-dcard accepted">' +
-      '<div class="inq-drow"><span class="inq-chan">' + inqEsc(a.channel || "Gmail") + '</span></div>' +
+      '<div class="inq-drow"><span class="inq-chan">' + inqEsc(a.channel || "Gmail") + '</span>' +
+        '<span class="fc-sent-row" id="fcsent-' + emailToId(a.email || "") + '"></span></div>' +
       '<div class="inq-name-line"><span class="inq-name">' + inqEsc(a.name || "\u2014") + '</span>' +
         '<span class="fc-newmsg" id="fcnm-' + emailToId(a.email || "") + '"></span></div>' +
       '<div class="inq-fields">' + inqCardFieldsHtml(a) + '</div>' +
@@ -311,6 +312,23 @@ function _trPaintNewMsg(email, t) {
     : '';
 }
 
+// Sent markers (user, 2026-12-07): once the first email / text has gone out,
+// the card's top row says so. Read from the same thread the card already
+// loads (Gmail + RPM-line texts), so nothing is stored. A text that came back
+// undelivered or failed does not count.
+function _trPaintSent(email, t) {
+  var el = document.getElementById('fcsent-' + emailToId(email || ''));
+  if (!el) return;
+  var msgs = (t && t.messages) || [], em = false, tx = false;
+  msgs.forEach(function (m) {
+    if (!m.fromMe) return;
+    if (m.sms) { if (!/^(undelivered|failed)$/.test(m.status || '')) tx = true; }
+    else em = true;
+  });
+  // One plain word, no colour (user, 2026-12-07).
+  el.innerHTML = (em || tx) ? '<span class="fc-sent">Contacted</span>' : '';
+}
+
 // The Initiate nav badge: how many people are waiting on a reply FROM HIM.
 // Fetched once at portal load, so a reply is visible without opening the tab.
 // This is a load-time fetch, not polling; the same call also renders the tab,
@@ -362,6 +380,7 @@ function _trLoadThreads(onDone) {
         if (!box) return;
         var t = d.threads[email];
         _trPaintNewMsg(email, t);
+        _trPaintSent(email, t);
         if (!t.messages || !t.messages.length) { box.innerHTML = ''; return; }
         var id = emailToId(email);
         // The thread itself opens in its own window (_trThreadWin); the card
