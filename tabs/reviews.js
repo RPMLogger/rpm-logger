@@ -424,7 +424,7 @@ function _rvNewCard(recent, row) {
       '<div class="rv-new-btns">' +
         (r.link ? '<a class="link-btn" href="' + _rvEscHtml(r.link) + '" target="_blank" rel="noopener">Read review</a>' : '') +
         '<span class="rv-pick"><button class="link-btn" onclick="_rvPickOpen(' + i + ')">Who reviewed ▾</button>' +
-          '<span class="tt-other-panel" hidden><input class="rpm-field" placeholder="Type to find…" autocomplete="off" oninput="_rvPickRender(' + i + ')" onkeydown="if(event.key===\'Escape\')_rvPickClose(' + i + ')">' +
+          '<span class="tt-other-panel" hidden><span class="cal-search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></svg><input class="rpm-field" aria-label="Find a student" autocomplete="off" oninput="_rvPickRender(' + i + ')" onkeydown="if(event.key===\'Escape\')_rvPickClose(' + i + ')"></span>' +   // Calendar's search box (2026-12-07)
           '<span class="cash-dd-list"></span></span></span>' +
       '</div></div>';
   }).join('') + '</div>';

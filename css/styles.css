@@ -4680,6 +4680,10 @@ html body .header .hdr-mag { right: 23.5px; }
 .tt-other-panel { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; width: 220px; display: flex; flex-direction: column; }
 .tt-other-panel[hidden] { display: none; }
 .tt-other-panel .rpm-field { width: 100%; }
+/* Other student ▾ / Who reviewed ▾ search = the Calendar's search box, magnifier, no placeholder (user, 2026-12-07) */
+.tt-other-panel .cal-search { position: relative; display: block; width: 100%; }
+.tt-other-panel .cal-search svg { position: absolute; left: 10px; top: calc(50% - 6.5px); width: 13px; height: 13px; fill: none; stroke-width: 1.6; stroke-linecap: round; pointer-events: none; }
+.tt-other-panel .cal-search .rpm-field { box-sizing: border-box; }
 .tt-other-panel .cash-dd-list { position: static; max-height: 240px; overflow-y: auto; margin-top: 4px; }
 .tt-menu { position: relative; }
 .tt-menu .cash-dd-list { left: 50%; right: auto; transform: translateX(-50%); width: 190px; top: calc(100% + 6px); }   /* under the rack's Templates button */

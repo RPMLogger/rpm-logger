@@ -40,7 +40,8 @@ function _ttPickHtml(key, cb) {
     '<label class="field-label">To</label><div class="tt-to-v" id="ttTo_' + key + '"></div>' +
     '<div class="tt-pick">' + chips +
       '<span class="tt-other"><button class="link-btn" data-pk="other" onclick="_ttOtherOpen(\'' + key + '\')"><span>Other student</span><span class="gt-caret">▾</span></button>' +
-      '<span class="tt-other-panel" hidden><input class="rpm-field" placeholder="Type to find…" autocomplete="off" oninput="_ttPk[\'' + key + '\'].hi=0;_ttOtherRender(\'' + key + '\')" onkeydown="_ttOtherKey(event,\'' + key + '\')">' +
+      // the Calendar's search box, magnifier, no placeholder (user, 2026-12-07: "bring them to match")
+      '<span class="tt-other-panel" hidden><span class="cal-search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></svg><input class="rpm-field" aria-label="Find a student" autocomplete="off" oninput="_ttPk[\'' + key + '\'].hi=0;_ttOtherRender(\'' + key + '\')" onkeydown="_ttOtherKey(event,\'' + key + '\')"></span>' +
       '<span class="cash-dd-list"></span></span></span>' +
     '</div></div>';
 }
