@@ -3776,7 +3776,9 @@ th.f2-blk { background:none; }
 #travelBody .tv-place { margin-bottom:0; }
 #travelSumTable + .tv-cal-head { margin-top:32px; }
 #travelBody .tv-buf-top { margin-bottom:24px; }   /* steps + key → calendar, tightened (user 2026-10-23; was 44px) */
-#travelBody .tv-cal.tv-loading > *:not(.rpm-keep) { opacity:.15; pointer-events:none; transition:opacity .15s; }   /* Review loading: the whole plan dims, its button too (user 2026-10-23; Review's row stayed bright) */
+#travelBody .tv-cal.tv-loading > *:not(.rpm-keep) { opacity:.15; pointer-events:none; transition:opacity .15s; }
+html body #travelBody .tv-cal.tv-loading > .tv-rack { opacity: 1; }   /* racks stay (user, 2026-12-06: the .15 dim showed the grille through) */
+html body #travelBody .tv-cal.tv-loading > .tv-rack > *:not(.rpm-keep):not(.td-bolt) { opacity: 0; pointer-events: none; transition: opacity .15s; }   /* their insides hide; GATHERING DATA in the Cost rack */   /* Review loading: the whole plan dims, its button too (user 2026-10-23; Review's row stayed bright) */
 /* 2026-11-12: Travel busy word now uses the shared dark box (user) */
 /* Travel Plan in the Today / Dropbox look (user 2026-10-23): one red title with Reset on its line, one icon, white section titles. */
 #travelBody .tv-page-title { margin-bottom:10px; }
@@ -7225,6 +7227,9 @@ html body #travelBody .tv-date-ico2 .tv-ico-back svg { transform: rotate(180deg)
 html body #travelBody .tv-dates-card { max-width: 580px; }   /* same width as the Where to plate (user, 2026-11-25) */
 html body #travelBody .tv-dates-card.is-locked .tv-date-row { opacity: 0.35; transition: opacity .15s; }
 html body #travelBody .tv-cal-plate { margin-top: 22px; }
+/* Trip is live table: the names column wide enough for STUDENTS TEXTED, values left after the line (user, 2026-12-06; Cost analysis's 92px column cut them) */
+html body #travelBody .tv-live .tv-sum-row { grid-template-columns: 170px 1fr; }
+html body #travelBody .tv-live .tv-sum-row > span:not(.tv-sum-name) { justify-content: flex-start; text-align: left; padding-left: 20px; }
 html body #travelBody .tv-buf-in { margin-top: 40px; }   /* Set buffer title + steps inside the Set dates rack, after the dates plate (user, 2026-12-06) */
 html body #travelBody .tv-date-row { grid-template-columns: 104px 100px 260px 1fr; }   /* 4th column: Set on the Back on row; pickers 260px to make room (user, 2026-12-06; was 300) */
 html body #travelBody .tv-dates-foot-in { order: 3; justify-self: end; margin: 0; }   /* Set right, on the Back on date box's line (user, 2026-12-06) */
@@ -7293,6 +7298,9 @@ html body #travelBody .tv-rv-thread { padding: 6px 0 4px 28px !important; } html
 html body #tab-travel :is(.tv-rv-card, #_a#_b#_c#_d) { max-width: none; margin: 0; }
 html body #tab-travel.tv-split .tv-rv-list { margin-top: 30px; }
 html body #tab-travel.tv-split .tv-rv-list > .tv-rack + .tv-rack { margin-top: 30px; }
+/* Review screen racks: title rack as wide as the student racks, and the same rail gap under it as between them (user, 2026-12-06: was 4px narrower, 24px gap vs 50) */
+html body #tab-travel.tv-split #travelBody .tv-rv-head { margin-left: 0; margin-right: 0; }
+html body #tab-travel.tv-split #travelBody .tv-rv-list { margin-top: 62.5px; }
 html body #tab-travel.tv-split .tv-rv-card .tv-rv-dates, html body #tab-travel.tv-split .tv-rv-card .tv-rv-facts, html body #tab-travel.tv-split .tv-rv-card .tv-rv-thread { max-width: 580px; }
 html body #tab-travel .tv-rv-card .inq-name { font-family: "Syne", sans-serif; font-size: 16px; letter-spacing: normal; line-height: 26px; }   /* the portal card-name font, now the card is a rack */
 html body #travelBody .tv-rv-facts.inq-fields { text-transform: none; letter-spacing: 0; line-height: 1.5; margin-top: 0; grid-template-columns: 110px 1fr; }   /* Inquiries label / value lines (user, 2026-11-25) */

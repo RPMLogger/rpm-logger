@@ -536,8 +536,9 @@ function _travelPlanDim(on) {
   if (on && document.activeElement) document.activeElement.blur();   // a focused button would glow through the dim
   c.classList.toggle('tv-loading', !!on);
   // Everything dims, Review's button too, and "Gathering data…" sits mid-screen (user, 2026-10-23; the button had its own spinner).
-  var msg = c.querySelector('.rpm-load-center');
-  if (on && !msg) c.insertAdjacentHTML('beforeend', "<div class='rpm-load-center rpm-keep'><span class='rpm-loading'>Gathering data</span></div>");
+  // The racks stay, their insides hide (portal busy rule); the word sits in the Cost analysis rack, where Review is (user, 2026-12-06; was a see-through .15 dim over the whole page).
+  var msg = c.querySelector('.rpm-load-center'), racks = c.querySelectorAll(':scope > .tv-rack'), host = racks[racks.length - 1] || c;
+  if (on && !msg) host.insertAdjacentHTML('beforeend', "<div class='rpm-load-center rpm-keep'><span class='rpm-loading'>Gathering data</span></div>");
   else if (!on && msg) msg.remove();
 }
 
@@ -756,12 +757,7 @@ function _travelExecute() {
   });
   callScript(url, 'executeTravel', _travelTestArgs(args), function(data) {
     if (data && data.success) {
-      var noPhone = (data.noPhone && data.noPhone.length) ? ' · ⚠ no phone: ' + data.noPhone.join(', ') : '';
-      var failed  = data.textsFailed ? ' · ' + data.textsFailed + ' failed' : '';
-      addLog('travelFeed',
-        '✓ Deleted ' + data.deleted + ' · texted ' + data.textsSent + '/' + data.studentsLogged +
-        (data.skipsLogged != null ? ' · ' + data.skipsLogged + ' skips logged' : '') + failed + noPhone,
-        'success');
+      // No green success line: Trip is live itself is the success, its table has failed texts / no phone (user, 2026-12-06).
       var st = _travelState;   // what the Trip is live screen shows, kept before the plan is cleared
       var snap = { place: st.location, leaving: st.leaving, arriving: st.arriving, revenue: st.preview ? st.preview.totalRevenue : null };
       _travelState.leaving = _travelState.arriving = _travelState.firstOff = _travelState.firstBack = '';
