@@ -384,7 +384,8 @@ function _tsStudentRow(s, readOnly) {
         "Quick follow-up on my earlier note.\n\n" +
         "We'll resume on " + _tsResumePretty(s.firstBack) + ".\n\n" +
         "Please REPLY to THIS MESSAGE with Y to confirm.\n\n" +
-        "(Please let me know AT LEAST A WEEK IN ADVANCE if you have a scheduling conflict.)";
+        "(If the resume date doesn't work for you, please let me know as soon as possible, and no later than " +
+        (s.deadline || 'Sunday 3:00 PM the week before') + ".)";   // same line as the trip text (user, 2026-12-07)
       input.focus();
       _tsAutoGrow();
     };
