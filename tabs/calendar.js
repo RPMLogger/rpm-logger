@@ -26,7 +26,6 @@ var CAL_FULL = 20;
 var CAL_KNOB = "<span class='cr-knob'><span class='cr-ticks'></span><span class='cr-kn'></span></span>";
 
 var _calWeekOffset = 0;    // 0 = this week
-var _calSwPos = 1;         // the selector knob: where it points (0 G. Calendar, 1 Analyze, 2 F. Schedule, 3 S. Notes)
 var _calEvents     = [];
 var _calSample     = false;
 var _calLoadToken  = 0;    // ignore responses for a week we already left
@@ -744,13 +743,8 @@ function _calRenderShell(mon) {
     "<div class='cal-bar cr cal-long'>" +
       // three parts with a slot over each rail between them, where its two screws sit (user, 2026-11-18)
       "<div class='cr-row cal-cals cal-3'>" +
-        "<span class='cl-seg'>" +
-        // The old Fixed schedule rotary selector, used here for G. Calendar / Analyze / S. Notes (user, 2026-11-20; was a slide switch,
-        // the very left thing on the rack). Click a label, or the knob to step round; the knob turns to it, then that one runs.
-        "<span class='cl-knobs'>" + _calKnobHtml() +
-        "</span>" +
-        "</span>" +
-        "<span class='cl-seg'>" +
+        // THREE LEVELS at the Home rack's width (user, 2026-12-08): screens / tool buttons / ON switches
+        "<span class='cl-seg cal-top'>" +
         "<span class='cl-week'>" +
         // up / down stacked on the right of the display, one side only (user, 2026-11-20: saves space; was ‹ display ›)
         "<div class='cr-lcd" + (_calWeekOffset ? " back" : "") + "'" + (_calWeekOffset ? " onclick='_calShift(0)' data-tip='Instant.\nBack to this week.'" : "") + ">" + _calWeekLabel(mon, sun) + "</div>" +
@@ -762,17 +756,21 @@ function _calRenderShell(mon) {
         "</span>" +
         // LESSONS counter before the W / B meter (user, 2026-11-18: swapped)
         // LESSONS as tall as the week display, the student search on its second line (user, 2026-11-20; the search was its own box)
-        "<span class='cr-count cal-lsn'><span class='cal-lsn-top'><small>Lessons</small><b id='calCount'>–</b></span>" +
+        // LESSONS + the search as two small one-line screens, the search first (user, 2026-12-08; was one two-line box)
+        "<span class='cr-count cal-lsn'>" +
         "<span class='cr-dd' id='calPick'>" +
-          // a search box on the rack, like Home's, with a magnifier (user, 2026-11-09; was the "Students ▾" label + a box inside the list)
+          // a search box on the rack, like Home's; STUDENT on it, the magnifier where LESSONS has its count (user, 2026-12-08)
           "<span class='cal-search'><svg viewBox='0 0 16 16' aria-hidden='true'><circle cx='7' cy='7' r='4.5'/><path d='M10.4 10.4 14 14'/></svg>" +
-          "<input class='rpm-field' id='calPickIn' aria-label='Find a student' autocomplete='off' onfocus='_calPickOpen()' onclick='_calPickOpen()' oninput='_calPickOpen();_calPickHi=0;_calPickRender()' onkeydown='_calPickKey(event)'></span>" +
+          "<input class='rpm-field' id='calPickIn' placeholder='Student' aria-label='Find a student' autocomplete='off' onfocus='_calPickOpen()' onclick='_calPickOpen()' oninput='_calPickOpen();_calPickHi=0;_calPickRender()' onkeydown='_calPickKey(event)'></span>" +
           "<span class='cr-ddpanel'>" +
           "<span class='cash-dd-list' id='calPickList' hidden></span></span>" +
         "</span>" +
+        "<span class='cal-lsn-top'><small>Lessons</small><b id='calCount'>–</b></span>" +
         "</span>" +
         "<span class='cr-lr' data-tip='W = weekly, B = biweekly this week.'><b>W</b><i id='calMeterL'></i><b>B</b><i id='calMeterR'></i></span>" +
         "</span>" +
+        // the six tools as square buttons in one line (user, 2026-12-08; were a 6-way knob)
+        "<span class='cl-seg cal-tools'>" + _calToolsHtml() + "</span>" +
         // both ON-toggle groups together on the right, one divider between them (user, 2026-11-20: the screws moved up, so the gap is free)
         "<span class='cl-seg cal-obs'>" +
         "<span class='cr-ob-grp'>" +
@@ -862,7 +860,7 @@ function _calRenderEvents() {
     // Solid, not see-through, one even fill, no left bar (user, 2026-11-02): a dark mix of the colour.
     el.style.backgroundColor = 'color-mix(in oklab, ' + color + ' 24%, #1a1a1a)';   // colour only: the shading comes from .cal-ev
     el.title = ev.title + ' · ' + _calFmt(ev.startMin) + (ev.past ? ' · past, locked' : ' · click: skip / reschedule · drag: move');
-    el.innerHTML = "<div class='n'>" + _calEsc(ev.title) + "</div><div class='t'>" + _calFmt(ev.startMin) + "</div>";
+    el.innerHTML = "<div class='n'>" + _calEsc(String(ev.title || '').trim().split(/\s+/)[0]) + "</div><div class='t'>" + _calFmt(ev.startMin) + "</div>";   // first name only: no two current students share one (user, 2026-12-08); the full name stays in the tooltip
     el._ev = ev;
     if (!ev.past) el.addEventListener('pointerdown', _calDragStart);
     col.appendChild(el);
@@ -1072,60 +1070,25 @@ function _calGoogleOpen() {
   return g && g.style.display !== 'none';
 }
 
-// The selector knob (user, 2026-11-20): the old Fixed schedule knob, four spots in an X: G. Calendar down-left, Analyze up-left,
-// F. Schedule up-right, S. Notes down-right; laid out like the original pedal photo: every name on top of a full-length line,
-// left names flush left, right names flush right, the lines all the same length, angling into the knob (user, 2026-11-20).
-var CAL_KNOB_DEG = [-135, -45, 45, 135, 0, 180];   // 4 = Slot change, straight up (user, 2026-11-20); 5 = Skips, straight down (user, 2026-11-21)
-var CAL_KNOB_ORDER = [0, 1, 4, 2, 3, 5];          // clicking the knob steps round clockwise
-var _calScallop = (function() {
-  var p = [], n = 7, i, a, r;
-  for (i = 0; i <= 140; i++) {
-    a = i / 140 * Math.PI * 2; r = 13.4 + 1.3 * Math.cos(n * a);
-    p.push((i ? 'L' : 'M') + (r * Math.sin(a)).toFixed(2) + ' ' + (-r * Math.cos(a)).toFixed(2));
-  }
-  return p.join('') + 'Z';
-})();
-function _calKnobHtml() {
-  var lab = function(i, cls, txt, tip) {
-    return "<span class='cal-kl " + cls + (_calSwPos === i ? " lit" : "") + "' onclick='_calSw(" + i + ")' data-tip='" + tip + "'>" + txt + "</span>";
+// The six tools (user, 2026-12-08; were the 6-way knob): G. Cal. / Analyze / Fixed S. / Slot ch. / S. Notes / Skips.
+function _calToolsHtml() {
+  var b = function(i, txt, tip) {
+    return "<span class='cal-tool'><span class='hr-cap'>" + txt + "</span><button class='hr-pb' onclick='_calSw(" + i + ")' data-tip='" + tip + "'></button></span>";
   };
-  return "<span class='cal-knob'>" +
-    "<svg class='cal-klines' viewBox='0 0 160 72' aria-hidden='true'><path d='M0 11H52L66 25'/><path d='M160 11H108L94 25'/><path d='M0 65H52L66 51'/><path d='M160 65H108L94 51'/><path d='M80 12V17'/><path d='M80 57V62'/></svg>" +
-    lab(0, 'cal-kl-a', 'G. Cal.', 'Opens a new tab.\nGoogle Calendar, this week.') +
-    lab(1, 'cal-kl-t1', 'Analyze', 'Opens a window.\nNext week&#39;s warnings, suggestions only.') +
-    lab(2, 'cal-kl-t2', 'Fixed S.', 'Instant.\nThe Fixed schedule view.') +
-    lab(3, 'cal-kl-b', 'S. Notes', 'Instant.\nGoes to Student Notes.') +
-    lab(4, 'cal-kl-top', 'Slot ch.', 'Instant.\nGoes to Slot change.') +
-    lab(5, 'cal-kl-bot', 'Skips', 'Instant.\nGoes to Skips: skips and reschedules, × deletes a mistake.') +
-    "<button type='button' class='cal-kbtn' onclick='_calSw(CAL_KNOB_ORDER[(CAL_KNOB_ORDER.indexOf(_calSwPos) + 1) % 6])' aria-label='Calendar tools knob'>" +
-      // pedal-photo knob (user, 2026-11-20): black recess ring, glossy scalloped cap, pointer in caption grey
-      "<svg viewBox='-19 -19 38 38'>" +
-        "<defs><radialGradient id='calKnobG' cx='34%' cy='26%' r='85%'><stop offset='0' stop-color='#5a5a5a'/><stop offset='.28' stop-color='#262626'/><stop offset='.7' stop-color='#0e0e0e'/><stop offset='1' stop-color='#050505'/></radialGradient>" +
-        "<radialGradient id='calKnobR' r='50%'><stop offset='.82' stop-color='#000'/><stop offset='1' stop-color='#1b1d21'/></radialGradient></defs>" +
-        "<circle r='18.4' fill='url(#calKnobR)' stroke='rgba(255,255,255,.14)' stroke-width='.5'/>" +
-        "<g id='calKnobRot' style='transform:rotate(" + CAL_KNOB_DEG[_calSwPos] + "deg);transition:transform .16s ease'>" +
-          "<path d='" + _calScallop + "' fill='url(#calKnobG)' stroke='#000' stroke-width='.6'/>" +
-          "<line x1='.5' y1='-2.5' x2='.5' y2='-12.5' stroke='#000' stroke-opacity='.7' stroke-width='2' stroke-linecap='round'/>" +
-          "<line class='cal-kptr' x1='0' y1='-3' x2='0' y2='-13' stroke-width='1.5' stroke-linecap='round'/>" +
-        "</g>" +
-        "<ellipse cx='-4.5' cy='-6' rx='6' ry='3.4' transform='rotate(-35 -4.5 -6)' fill='#fff' opacity='.07'/>" +
-      "</svg></button>" +
-  "</span>";
+  return b(0, 'G. Cal.', 'Opens a new tab.\nGoogle Calendar, this week.') +
+    b(1, 'Analyze', 'Opens a window.\nNext week&#39;s warnings, suggestions only.') +
+    b(2, 'Fixed S.', 'Instant.\nThe Fixed schedule view.') +
+    b(4, 'Slot ch.', 'Instant.\nGoes to Slot change.') +
+    b(3, 'S. Notes', 'Instant.\nGoes to Student Notes.') +
+    b(5, 'Skips', 'Instant.\nGoes to Skips: skips and reschedules, × deletes a mistake.');
 }
-// Turn the knob to i, then do that position's job.
 function _calSw(i) {
-  _calSwPos = i;
-  var g = document.getElementById('calKnobRot');
-  if (g) g.style.transform = 'rotate(' + CAL_KNOB_DEG[i] + 'deg)';
-  document.querySelectorAll('.cal-knob .cal-kl').forEach(function(l, j) { l.classList.toggle('lit', j === i); });
-  setTimeout(function() {
-    if (i === 0) window.open("https://calendar.google.com/calendar/r/week", "_blank", "noopener");
-    else if (i === 1) _calAnalyze();
-    else if (i === 2) _calSetView('fixed');
-    else if (i === 4) switchTab('slotchange');
-    else if (i === 5) switchTab('skips');
-    else switchTab('studentnotes');
-  }, 180);
+  if (i === 0) window.open("https://calendar.google.com/calendar/r/week", "_blank", "noopener");
+  else if (i === 1) _calAnalyze();
+  else if (i === 2) _calSetView('fixed');
+  else if (i === 4) switchTab('slotchange');
+  else if (i === 5) switchTab('skips');
+  else switchTab('studentnotes');
 }
 
 function _calToggleGoogle() {
@@ -1197,7 +1160,7 @@ function _calInjectStyle() {
   st.id = 'calStyle';
   st.textContent =
     // The portal column is narrow; the grid breaks out wider on desktop so all 7 days fit.
-    "#calBody,#calGoogle{width:min(1200px,calc(100vw - 40px));position:relative;left:50%;transform:translateX(-50%)}" +
+    "#calBody,#calGoogle{width:min(752px,calc(100vw - 40px));position:relative;left:50%;transform:translateX(-50%)}" +   // the Home rack's width (user, 2026-12-08; was up to 1200)
     // ── The rack (user, 2026-11-03): the amp head's frame, handles, screws, two 64px rows ──
     // a rack unit, not an amp: one thin border; its edges line up with the cab's outer ring (user, 2026-11-03)
     ".cal-bar.cr{position:relative;box-sizing:border-box;margin:-5px 0 12px;border:1px solid #2c2c2c;border-radius:6px;background-color:var(--box)}" +   // 12px under the amp's feet, the same as above the week (user, 2026-11-04)
@@ -1388,6 +1351,25 @@ function _calInjectStyle() {
     ".cal-modal-row span{color:var(--muted);width:40px}" +
     ".cal-modal-note{font-size:11px;color:var(--muted);margin-top:10px}" +
     ".cal-modal-warn{font-size:11px;color:color-mix(in srgb, var(--accent2) 70%, transparent);margin-top:8px}" +
-    ".cal-modal-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}";
+    ".cal-modal-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}" +
+    // ── THE 752 RACK (user, 2026-12-08): the Calendar at the Home rack's width, its bar in three levels ──
+    // 1 screens: week + ˄˅ · STUDENT search · LESSONS · W/B meter, spread edge to edge, lined up with Home's screen and VU (40px in)
+    // 2 the six tools in a line · 3 the ON switches; each under an engraved line like Home's, ends lined up with Home's switches (34px in)
+    "html body #tab-calendar #calBody >.cal-bar.cr.cal-long{height:auto!important}" +
+    "html body #tab-calendar #calBody .cal-bar.cal-long>.cr-row.cal-3{display:block!important;height:auto!important;padding:0!important}" +
+    "html body #tab-calendar #calBody .cal-3>.cal-top{display:flex!important;align-items:center;justify-content:space-between;height:82.5px;padding:0 40px!important;margin:0!important;gap:0!important}" +
+    "html body #tab-calendar #calBody .cal-top .cl-week{display:flex;align-items:center;gap:14px}html body #tab-calendar #calBody .cal-top .cl-week>*{margin:0!important}" +
+    "html body #tab-calendar #calBody .cal-3>.cal-tools,html body #tab-calendar #calBody .cal-3>.cal-obs{position:relative;display:flex!important;align-items:center;justify-content:space-between;height:40px;padding:0 34px!important;margin:0!important;border:0!important}" +
+    "html body #tab-calendar #calBody .cal-3>.cal-tools::before,html body #tab-calendar #calBody .cal-3>.cal-obs::before{content:'';position:absolute;left:40px;right:40px;top:0;height:1px;background:#262626;box-shadow:0 -1px 0 #000}" +
+    "html body #tab-calendar #calBody .cal-tool{display:flex;align-items:center;gap:8px}html body #tab-calendar #calBody .cal-tool .hr-cap{margin:0;line-height:1}" +
+    "html body #tab-calendar #calBody .cal-obs .cr-ob-grp{display:flex!important;gap:18px;align-items:center}html body #tab-calendar #calBody .cal-obs .cr-ob-colm{display:contents!important}html body #tab-calendar #calBody .cal-obs .cr-ob-cell{margin:0!important}html body #tab-calendar #calBody .cal-obs .cal-obs-div{align-self:stretch;height:auto!important;margin:9px 0!important}" +
+    // LESSONS + STUDENT: two one-line amber screens, the same look (user, 2026-12-08)
+    "html body #tab-calendar #calBody .cal-long .cal-lsn{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;width:auto!important;height:auto!important;flex-direction:row!important;align-items:center!important;gap:10px!important}" +
+    "html body #tab-calendar #calBody .cal-long .cal-lsn .cal-lsn-top{background:rgb(27,16,6);border:1px solid #000;border-radius:3px;box-shadow:inset 0 4px 8px #000,inset 0 -1px 0 rgba(255,255,255,.04),0 -1px 0 rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.11);height:26px;box-sizing:border-box;padding:0 10px;display:flex;align-items:center;width:112px;justify-content:space-between;gap:12px}" +
+    "html body #tab-calendar #calBody .cal-long .cal-lsn .cr-dd{background:rgb(27,16,6);border:1px solid #000;border-radius:3px;box-shadow:inset 0 4px 8px #000,inset 0 -1px 0 rgba(255,255,255,.04),0 -1px 0 rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.11);height:26px;box-sizing:border-box;padding:0 10px;display:flex;align-items:center;width:120px}" +
+    "html body #tab-calendar #calBody .cal-long .cal-lsn .cal-search{position:relative;width:100%!important;display:flex;align-items:center;border-top:0!important;box-shadow:none!important}" +
+    "html body #tab-calendar #calBody .cal-long .cal-lsn .cal-search svg{position:absolute!important;left:auto!important;right:0!important;top:50%!important;transform:translateY(-50%)!important}" +
+    "html body #tab-calendar #calBody .cal-long .cal-lsn #calPickIn{font-size:10px!important;letter-spacing:2px!important;padding:0 18px 0 0!important}" +
+    "html body #tab-calendar #calBody .cal-long .cal-lsn #calPickIn::placeholder{color:oklch(.58 .09 70);opacity:1;font-style:normal;text-transform:uppercase;letter-spacing:2px}";
   document.head.appendChild(st);
 }

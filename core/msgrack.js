@@ -18,7 +18,7 @@ var MR_LIGHTS = [
   { grp: 'Intake', items: [
     { k: 'inq', cap: 'Inquiries', tip: 'Opens Inquiries.\nLit while a new application came in.' },
     { k: 'initiate', cap: 'Initiate', tip: 'Opens Initiate.\nLit while someone wrote back.' },
-    { k: 'trial', cap: 'Trial Lesson', tip: 'Opens Trial Lesson.\nLit while someone wrote back.' } ] },
+    { k: 'trial', cap: 'Trial L.', tip: 'Opens Trial Lesson.\nLit while someone wrote back.' } ] },
   { grp: 'Emails', items: [
     { k: 'stu-email', cap: 'Student', tip: 'Opens Emails, Students.\nLit while a student email is new.' },
     { k: 'gbus', cap: 'G Business', tip: 'Opens Emails, G Business.\nLit while a G Business email is new.' } ] },
@@ -116,7 +116,7 @@ function _mrRender() {
               '<button class="mr-ob" data-k="' + it.k + '" data-tip="' + it.tip.replace(/\n/g, '&#10;') + '" onclick="msgRackOpen(this.dataset.k)"></button>' +
               '<i class="mr-led"></i></span>';
           }).join('') + '</span></span>';
-      }).join('') + '</div>';
+      }).join('<i class="mr-div"></i>') + '</div>';   // a divider between groups, its own grid column (user, 2026-12-08)
     };
     // The Home rack's second tier (user, 2026-11-14: "all in one rack"): a line, then the message lights.
     // Messages only (user, 2026-11-14): the alarms moved to their own slim rack (#alarmRack, below).
