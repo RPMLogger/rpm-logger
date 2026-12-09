@@ -5,30 +5,71 @@
 // "Unsuccessful" / stuck Loading. READS only (get…, preview…, check…, audit…)
 // are tried again, twice, 1.5s then 3s apart. Writes are never retried: the
 // error page doesn't say whether the write already happened.
+//
+// Silent calls (2026-12-09): about 1 call in 10 to Google gets no answer at all,
+// on Google's side (it takes the connection and goes quiet), so a tab sat on
+// Loading forever and the retry above never started. Now:
+//   READS: if there's no answer after 15s, a second copy is sent; after 35s, a
+//   third. The first good answer wins; a slow read that's still working isn't
+//   cut off. After 2 minutes with nothing, it fails like any other error.
+//   WRITES: still never retried. After 2 minutes with no answer the browser
+//   stops waiting, so the tab shows its error instead of hanging. That does not
+//   undo a write Google already ran.
 (function () {
   var realFetch = window.fetch.bind(window);
   var READ = /^(get|preview|check|audit)/;
+  var HEDGE = [15000, 35000];   // send another copy of a read still waiting this long
+  var CAP = 120000;             // give up on any call after this long
+  function noAnswer() { var e = new Error('No answer from Google.'); e.name = 'TimeoutError'; return e; }
+  function withSignal(init, sig) { var o = {}; for (var k in init) o[k] = init[k]; o.signal = sig; return o; }
   window.fetch = function (input, init) {
     var url = String((input && input.url) || input);
     var method = ((init && init.method) || 'GET').toUpperCase();
     var m = url.match(/[?&]action=([A-Za-z]+)/);
-    if (method !== 'GET' || !/script\.google(usercontent)?\.com/.test(url) || !m || !READ.test(m[1])) return realFetch(input, init);
-    var waits = [1500, 3000];
-    function attempt(left) {
-      return realFetch(input, init).then(function (r) {
-        return r.text().then(function (t) {
-          var c = t.replace(/^\s+/, '').charAt(0);
-          if ((c === '{' || c === '[') || !left.length) {
-            return new Response(t, { status: r.status, statusText: r.statusText, headers: { 'Content-Type': 'application/json' } });
-          }
-          return new Promise(function (res) { setTimeout(res, left[0]); }).then(function () { return attempt(left.slice(1)); });
-        });
-      }, function (err) {
-        if (!left.length) throw err;
-        return new Promise(function (res) { setTimeout(res, left[0]); }).then(function () { return attempt(left.slice(1)); });
+    if (method !== 'GET' || !/script\.google(usercontent)?\.com/.test(url) || !m) return realFetch(input, init);
+    var ctrl = new AbortController();
+    var opts = withSignal(init || {}, ctrl.signal);
+
+    if (!READ.test(m[1])) {   // a write: one try, capped
+      return new Promise(function (resolve, reject) {
+        var t = setTimeout(function () { ctrl.abort(); reject(noAnswer()); }, CAP);
+        realFetch(input, opts).then(function (r) { clearTimeout(t); resolve(r); },
+                                    function (e) { clearTimeout(t); reject(e); });
       });
     }
-    return attempt(waits);
+
+    return new Promise(function (resolve, reject) {
+      var MAX = 3, launched = 0, failed = 0, done = false, lastBad = null, lastErr = null, timers = [];
+      var waits = [1500, 3000];   // after an error page / dropped call, before the next try
+      function finish(ok, v) {
+        if (done) return;
+        done = true;
+        timers.forEach(clearTimeout);
+        (ok ? resolve : reject)(v);
+        ctrl.abort();             // stop the copies that lost (the winner is already read)
+      }
+      function launch() {
+        if (done || launched >= MAX) return;
+        launched++;
+        realFetch(input, opts).then(function (r) {
+          return r.text().then(function (t) {
+            var resp = new Response(t, { status: r.status, statusText: r.statusText, headers: { 'Content-Type': 'application/json' } });
+            var c = t.replace(/^\s+/, '').charAt(0);
+            if (c === '{' || c === '[') finish(true, resp);
+            else { lastBad = resp; failedOne(); }
+          });
+        }).catch(function (e) { lastErr = e; failedOne(); });
+      }
+      function failedOne() {
+        if (done) return;
+        failed++;
+        if (failed >= MAX) { if (lastBad) finish(true, lastBad); else finish(false, lastErr || noAnswer()); return; }
+        if (failed === launched) timers.push(setTimeout(launch, waits[failed - 1] || 3000));   // nothing else in flight
+      }
+      HEDGE.forEach(function (ms) { timers.push(setTimeout(launch, ms)); });
+      timers.push(setTimeout(function () { finish(false, noAnswer()); }, CAP));
+      launch();
+    });
   };
 })();
 
