@@ -185,20 +185,144 @@ function lessonFolderName(d) {
   return ("HW - " + MONTHS[d.getMonth()] + " " + d.getDate()).toUpperCase();
 }
 
+// Fast save (user, 2026-12-08): with the Mac's Dropbox folder linked (Dropbox tab →
+// Link Mac folder, Chrome only), files are written straight into
+// <Dropbox>/<student>/HW - DEC 8/… on this Mac, like dragging them in Finder;
+// the Dropbox app syncs them. Same HW-day folder, subfolders, hidden files
+// skipped, "name (1).mp3" on a clash. Falls back to the upload through Google
+// when the folder isn't linked, Chrome's permission is off, the student's
+// folder isn't on this Mac, or a file won't write.
+//   opts.onDone gets a 4th argument: the paths saved on the Mac this time
+//   ("HW - DEC 8/Lesson 6/x.mp3"), empty when everything went through Google.
 function uploadFilesToDropbox(folderName, fileList, opts) {
   opts = opts || {};
+  var files = Array.prototype.slice.call(fileList);
+  var total = files.length;
+  var wrap = lessonFolderName(opts.day);
+  dbxLocalStudentDir(folderName).then(function (dir) {
+    if (!dir) {
+      _dbxUploadViaGoogle(folderName, files, opts, 0, 0, []);
+      dbxLocalState().then(function (s) {   // linked but Chrome wants a click: say where, once a visit
+        if (s !== "ask" || window._dbxAskToasted || typeof rpmToast !== "function") return;
+        window._dbxAskToasted = true;
+        rpmToast("half", "Uploading the slow way", "Chrome needs one click to allow your Mac's Dropbox folder: Dropbox tab, Allow Mac folder.");
+      });
+      return;
+    }
+    var ok = 0, saved = [], rest = [];
+    function next(i) {
+      if (i >= total) {
+        if (!rest.length) { if (opts.onDone) opts.onDone(ok, 0, total, saved); return; }
+        _dbxUploadViaGoogle(folderName, rest, opts, ok, total - rest.length, saved, total);
+        return;
+      }
+      var file = files[i];
+      var relPath = file._rpmPath || file.webkitRelativePath || file.name;
+      if (opts.onProgress) opts.onProgress(relPath, i, total);
+      _dbxWriteLocal(dir, wrap + "/" + relPath, file)
+        .then(function (path) { ok++; saved.push(path); next(i + 1); })
+        .catch(function () { rest.push(file); next(i + 1); });
+    }
+    next(0);
+  });
+}
+
+// ── The Mac's Dropbox folder (File System Access API, Chrome) ──
+// The folder handle is kept in IndexedDB (rpm-fsa / handles / dropboxRoot), so
+// it's picked once. Chrome may still ask to allow it again on a later visit
+// until "Allow on every visit" is chosen.
+var DBX_FSA_DB = "rpm-fsa";
+function _dbxIdb(mode, fn) {
+  return new Promise(function (res, rej) {
+    if (!window.indexedDB) { rej(new Error("no IndexedDB")); return; }
+    var open = indexedDB.open(DBX_FSA_DB, 1);
+    open.onupgradeneeded = function () { open.result.createObjectStore("handles"); };
+    open.onerror = function () { rej(open.error); };
+    open.onsuccess = function () {
+      var tx = open.result.transaction("handles", mode), st = tx.objectStore("handles");
+      var req = fn(st);
+      tx.oncomplete = function () { res(req && req.result); open.result.close(); };
+      tx.onerror = function () { rej(tx.error); open.result.close(); };
+    };
+  });
+}
+function dbxLocalRootHandle() {
+  if (!window.showDirectoryPicker) return Promise.resolve(null);
+  return _dbxIdb("readonly", function (st) { return st.get("dropboxRoot"); }).catch(function () { return null; });
+}
+// "on" (linked + allowed), "ask" (linked, Chrome wants a click to allow), "off" (not linked), "none" (browser can't).
+function dbxLocalState() {
+  if (!window.showDirectoryPicker) return Promise.resolve("none");
+  return dbxLocalRootHandle().then(function (h) {
+    if (!h) return "off";
+    return h.queryPermission({ mode: "readwrite" }).then(function (p) { return p === "granted" ? "on" : "ask"; }, function () { return "ask"; });
+  });
+}
+// From a click: pick the folder (or allow the linked one again). Resolves the new state.
+function dbxLinkLocal(repick) {
+  return dbxLocalRootHandle().then(function (h) {
+    if (h && !repick) {
+      return h.requestPermission({ mode: "readwrite" }).then(function (p) { return p === "granted" ? "on" : "ask"; });
+    }
+    return window.showDirectoryPicker({ id: "rpm-dropbox-root", mode: "readwrite" }).then(function (dir) {
+      return _dbxIdb("readwrite", function (st) { return st.put(dir, "dropboxRoot"); }).then(function () { return "on"; });
+    });
+  });
+}
+// The student's folder inside the linked Dropbox folder, or null (not linked,
+// not allowed, or no such folder on this Mac: never makes a student folder).
+function dbxLocalStudentDir(folderName) {
+  return dbxLocalRootHandle().then(function (root) {
+    if (!root || !folderName) return null;
+    return root.queryPermission({ mode: "readwrite" }).then(function (p) {
+      if (p !== "granted") return null;
+      return root.getDirectoryHandle(folderName).catch(function () { return null; });
+    });
+  }).catch(function () { return null; });
+}
+// Writes one file at dir/<path>, making subfolders; a taken name gets " (1)",
+// " (2)"… like Dropbox's autorename. Resolves the path actually used.
+function _dbxWriteLocal(dir, path, file) {
+  var parts = path.split("/").map(function (s) { return s.trim(); });
+  if (parts.some(function (s) { return !s || s === "." || s === ".."; })) return Promise.reject(new Error("bad path"));
+  var name = parts.pop();
+  var p = Promise.resolve(dir);
+  parts.forEach(function (seg) { p = p.then(function (d) { return d.getDirectoryHandle(seg, { create: true }); }); });
+  return p.then(function (d) {
+    var dot = name.lastIndexOf("."), base = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : "";
+    function freeName(n) {
+      var tryName = n ? base + " (" + n + ")" + ext : name;
+      return d.getFileHandle(tryName).then(function () { return n < 50 ? freeName(n + 1) : Promise.reject(new Error("too many copies")); },
+                                           function () { return tryName; });
+    }
+    return freeName(0).then(function (finalName) {
+      return d.getFileHandle(finalName, { create: true }).then(function (fh) {
+        return fh.createWritable().then(function (w) {
+          return w.write(file).then(function () { return w.close(); }, function (e) { return w.abort().then(function () { throw e; }); });
+        }).then(function () { return parts.concat(finalName).join("/"); });
+      });
+    });
+  });
+}
+
+// The upload through Google (the way before fast save, and its fallback).
+// Carries on counting from what fast save already did: okBefore saved, index
+// numbers from startAt, out of grandTotal.
+function _dbxUploadViaGoogle(folderName, fileList, opts, okBefore, startAt, saved, grandTotal) {
   var wrap = lessonFolderName(opts.day);   // opts.day: the lesson day (default today)
   var url = getScriptUrl();
   var files = Array.prototype.slice.call(fileList);
+  var shown = grandTotal || files.length;
   var total = files.length;
-  if (!url) { if (opts.onDone) opts.onDone(0, total, total); return; }
+  okBefore = okBefore || 0; startAt = startAt || 0; saved = saved || [];
+  if (!url) { if (opts.onDone) opts.onDone(okBefore, total, shown, saved); return; }
   var MAX = 25 * 1024 * 1024; // 25 MB per file (Apps Script payload ceiling)
-  var ok = 0, fail = 0;
+  var ok = okBefore, fail = 0;
   function next(i) {
-    if (i >= total) { if (opts.onDone) opts.onDone(ok, fail, total); return; }
+    if (i >= total) { if (opts.onDone) opts.onDone(ok, fail, shown, saved); return; }
     var file = files[i];
     var relPath = file._rpmPath || file.webkitRelativePath || file.name;
-    if (opts.onProgress) opts.onProgress(relPath, i, total);
+    if (opts.onProgress) opts.onProgress(relPath, startAt + i, shown);
     relPath = wrap + "/" + relPath;
     if (file.size > MAX) { fail++; next(i + 1); return; }
     var reader = new FileReader();

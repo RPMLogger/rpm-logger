@@ -647,16 +647,52 @@ function _logHwUploadNext(hw) {
       hw.upMsg = "Uploading " + (i + 1) + "/" + total + ": " + name + wait;   // kept on hw: a redraw meanwhile shows it too (2026-10-17)
       if (logHw === hw && list) _logHwRender();
     },
-    onDone: function(ok, fail, total) {
+    onDone: function(ok, fail, total, saved) {
       if (logHw !== hw) { hw.uploading = false; if (typeof ltUpEnd === "function") ltUpEnd(); return; }
       if (fail) addLog("lessonFeed", "⚠ " + fail + " of " + total + " file(s) didn't upload to " + hw.name + "'s Dropbox", "warn");
+      // Saved on the Mac (fast save, 2026-12-08): "x (1).mp3" counts as theirs too,
+      // and the list waits till the Dropbox app has them online.
+      (saved || []).forEach(function(p) { hw.mine[p.split("/").pop().toLowerCase()] = 1; });
+      hw.syncWait = (hw.syncWait || []).concat(saved || []);
       if (hw.queue.length) { _logHwUploadNext(hw); return; }
-      hw.uploading = false;
-      if (typeof ltUpEnd === "function") ltUpEnd();
-      hw.upMsg = "Checking Dropbox";   // till the new list is in, not "Drag files" again
-      logHwCheck();   // the new files list
+      var finish = function() {
+        if (logHw !== hw) { hw.uploading = false; if (typeof ltUpEnd === "function") ltUpEnd(); return; }
+        if (hw.queue.length) { _logHwUploadNext(hw); return; }   // dropped while syncing: theirs is next, then wait for all
+        hw.syncWait = [];
+        hw.uploading = false;
+        if (typeof ltUpEnd === "function") ltUpEnd();
+        hw.upMsg = "Checking Dropbox";   // till the new list is in, not "Drag files" again
+        logHwCheck();   // the new files list
+      };
+      if (hw.syncWait.length) _logHwAwaitSync(hw, finish); else finish();
     }
   });
+}
+// Files saved on the Mac are online once the Dropbox app syncs them (usually
+// seconds). Asks Google every 3 s till every one shows in the lesson's HW
+// list, for up to 2 minutes, then carries on with what's there.
+function _logHwAwaitSync(hw, done) {
+  var want = hw.syncWait.map(function(p) { return p.split("/").pop().toLowerCase(); });
+  var tries = 0;
+  function again() { if (++tries >= 40 || hw.queue.length) { done(); return; } setTimeout(poll, 3000); }
+  function poll() {
+    if (logHw !== hw) { done(); return; }
+    fetch(getScriptUrl() + "?action=getHwPending&name=" + encodeURIComponent(hw.name) + "&lessonDate=" + hw.date)
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        var have = {};
+        (d.files || []).forEach(function(f) { have[String(f.name || f.path.split("/").pop()).toLowerCase()] = 1; });
+        var n = want.filter(function(w) { return have[w]; }).length;
+        if (n >= want.length) { done(); return; }
+        hw.upMsg = "Saved · Dropbox syncing " + n + "/" + want.length;
+        if (logHw === hw) _logHwRender();
+        again();
+      })
+      .catch(again);
+  }
+  hw.upMsg = "Saved · Dropbox syncing";
+  if (logHw === hw) _logHwRender();
+  setTimeout(poll, 1500);
 }
 
 // ── Screenshots row (user, 2026-11-30) ─────────────────────────────────────

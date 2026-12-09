@@ -330,6 +330,7 @@ function renderDropbox(d) {
   html += '<div class="db-section">' +
     // Refresh sits where a window's ✕ sits: re-reads folders, space and audit.
     _dbTitle('Overview', '<span class="db-ov-acts">' +
+      '<button class="link-btn db-files-btn db-all-btn" id="dbMacBtn" style="display:none" onclick="_dbMacLink()">' + DB_FOLDER_GLYPH + '<span></span></button>' +   // fast save, 2026-12-08
       '<button class="link-btn db-files-btn db-all-btn" onclick="_dbOpenAllFiles()" data-tip="Instant.\nOne list of every folder and the files in it.">' + DB_FOLDER_GLYPH + '<span>All files</span></button>' +   // 2026-10-06
       '<button class="win-refresh" onclick="initDropboxTab()" data-tip="Instant.\nRe-reads folders, storage and the audit from Dropbox.\nChanges nothing.">' + REFRESH_ICON + '</button></span>') +
     '<div class="win-icon-row">' + DBX_ICON + '</div>' +
@@ -350,8 +351,50 @@ function renderDropbox(d) {
   }
 
   body.innerHTML = html;
+  _dbMacShow();
   // Sent here from another tab to open one student (Import's Dropbox button).
   if (window._dbOpenAfterLoad) { var n = window._dbOpenAfterLoad; window._dbOpenAfterLoad = null; _dbOpenDetails(n); }
+}
+
+// ── Fast save: link the Mac's Dropbox folder (user, 2026-12-08) ──
+// Uploads then write straight into ~/Library/CloudStorage/Dropbox/<student>/HW - …
+// (uploadFilesToDropbox, core/api.js). Chrome only; hidden elsewhere.
+var DB_MAC_TIPS = {
+  off: "One time.\nPick your Dropbox folder on this Mac.\nUploads then save straight into it, like dragging in Finder,\nand the Dropbox app syncs them.",
+  ask: "Instant.\nChrome wants one click to use your Mac's Dropbox folder again.\nPick \"Allow on every visit\" so it never asks again.\nUntil then uploads go the slow way, through Google.",
+  on:  "Uploads save straight into your Mac's Dropbox folder.\nClick to pick a different folder."
+};
+function _dbMacShow() {
+  var b = document.getElementById("dbMacBtn");
+  if (!b) return;
+  dbxLocalState().then(function (s) {
+    if (s === "none") { b.style.display = "none"; return; }
+    b.style.display = "";
+    b.dataset.state = s;
+    b.querySelector("span").textContent = s === "on" ? "Mac folder linked" : s === "ask" ? "Allow Mac folder" : "Link Mac folder";
+    b.setAttribute("data-tip", DB_MAC_TIPS[s]);
+  });
+}
+function _dbMacLink() {
+  var b = document.getElementById("dbMacBtn");
+  var state = b && b.dataset.state;
+  dbxLinkLocal(state === "on" || state === "off").then(function (s) {
+    if (s !== "on") { _dbMacShow(); return; }
+    // A Dropbox folder has the students' folders in it: check a few, so a wrong pick doesn't stick.
+    var names = (_dbFolders || []).map(function (f) { return f.name; }).slice(0, 5);
+    return dbxLocalRootHandle().then(function (root) {
+      return Promise.all(names.map(function (n) { return root.getDirectoryHandle(n).then(function () { return 1; }, function () { return 0; }); }));
+    }).then(function (hits) {
+      var found = hits.reduce(function (a, x) { return a + x; }, 0);
+      if (names.length && !found) {
+        return _dbxIdb("readwrite", function (st) { return st.delete("dropboxRoot"); }).then(function () {
+          if (typeof rpmToast === "function") rpmToast("fail", "Unsuccessful", "That folder has no student folders in it. Pick the Dropbox folder itself.");
+          _dbMacShow();
+        });
+      }
+      _dbMacShow();
+    });
+  }).catch(function () { _dbMacShow(); });   // cancelled
 }
 
 // One student folder card — click opens the folder in the local Dropbox app.
