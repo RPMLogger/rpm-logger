@@ -97,13 +97,9 @@ function _trAcceptedCard(a) {
         // the inquiry counts and loses their history. Someone who went quiet
         // goes Move to Inquiries, then No reply. Test inquiries: delete the column
         // in the sheet by hand.
-        // Email and Text both open the one Thread window, cursor in that side (user, 2026-11-21).
-        '<button class="link-btn amber opens-window" onclick="_trThreadWin(emailToId(\'' + em + '\'),\'email\')" ' +
-          'data-tip="Opens a window.\nFirst-contact email draft.\nNothing sends until you press Send.\n(Not in Email list.)" data-tip-wrap>' + ENVELOPE_ICON + '<span>Email</span></button>' +
-        // Text sits between Email and Book, the order you do them in. Blue: a
-        // contact method, same weight as Email (2026-09-27).
-        '<button class="link-btn blue opens-window" onclick="_trThreadWin(emailToId(\'' + em + '\'),\'text\')" ' +
-          'data-tip="Opens a window.\nA text from the RPM line, ready to edit.\nNothing sends until you press Send." data-tip-wrap>' + TEXT_ICON + '<span>Text</span></button>' +
+        // ONE door to the conversation (user, 2026-12-08): Email/Text until the
+        // first message goes either way, then it turns into Thread.
+        _trConvBtnHtml(a) +
         '<button class="link-btn bright opens-window" onclick="_trBookAccepted(\'' + _trEsc(a.name || "") + '\',\'' + em + '\')" ' +
           'data-tip="Opens a window.\nBooking with their name and email.\nYou pick the date and time.\nCard moves to Trial Lesson once booked.\n(Not in Email list.)" data-tip-wrap data-tip-left>' + CALENDAR_ICON + '<span>Book</span></button>' +
       '</div>' +
@@ -374,6 +370,7 @@ function _trLoadThreads(onDone) {
     .then(function (d) {
       if (!d.success || !d.threads) return;
       _trThreadCache = d.threads;
+      _trThreadsKnown = true;
       _trSetInitiateBadge(d.threads);
       Object.keys(d.threads).forEach(function (email) {
         var box = document.getElementById('fcth-' + emailToId(email));
@@ -391,6 +388,7 @@ function _trLoadThreads(onDone) {
             _trThreadSummary(id, t.messages) +
           '</div>';
       });
+      _trConvSyncAll();   // Email/Text or Thread, now that we know
       if (onDone) onDone();
     })
     .catch(function () { /* leave the cards alone if Gmail is unreachable */ });
@@ -2643,13 +2641,13 @@ function _trLoadStageThreads(onDone) {
     .then(function (r) { return r.json(); })
     .then(function (d) {
       if (!d.success || !d.threads) return;
-      _trThreadCache = d.threads;   // the same payload Initiate reads; the thread window reads it
+      _trThreadCache = d.threads;
+      _trThreadsKnown = true;   // the same payload Initiate reads; the thread window reads it
       _trStageCache.forEach(function (a) {
         var id  = emailToId(a.email || '');
         var box = document.getElementById('fcth-' + id);
         if (!box) return;
         var t = d.threads[a.email];
-        var hasThread = !!(t && t.messages && t.messages.length && t.threadId);
         var msgs = (t && t.messages) || [];
         box.innerHTML =
           '<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:16px">' +
@@ -2657,11 +2655,10 @@ function _trLoadStageThreads(onDone) {
             // means something is broken right now.
             _trBounceRow(t) +
             _trThreadSummary(id, msgs) +
-            (hasThread
-              ? ''
-              // No thread to reply into (booked without an email exchange), so
-              // fall back to the composer, which starts one.
-              : '<button class="db-mini-btn go opens-window" onclick="_trOpenEmail(\'' + _trEsc(a.email || '') + '\')">Email</button>') +
+            // The same one button as Initiate (2026-12-08): Email/Text when
+            // nothing has gone either way (booked straight into the calendar),
+            // Thread once it has. Replaces Show and the old Email fallback.
+            '<div class="inq-acts" style="margin-top:4px">' + _trConvBtnHtml(a) + '</div>' +
           '</div>';
       });
       if (onDone) onDone();
@@ -3183,12 +3180,62 @@ function _trThreadSummary(id, msgs) {
   // Who wrote last is the only thing worth saying (is it your turn or
   // theirs); the count said nothing. Grey, a step darker than Show, on its
   // own line under it (2026-09-27).
+  // No Show button any more: the card's one Thread button opens it (2026-12-08).
   return '<div id="fcsum-' + id + '" style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:8px">' +
-      '<button class="tr-open-btn small opens-window" id="fctog-' + id + '" onclick="_trThreadWin(\'' + id + '\')">Show</button>' +
       '<span style="font-family:\'DM Mono\',monospace;font-size:10px;color:color-mix(in srgb, var(--muted) 72%, transparent)">' +
         'Last: ' + (last.fromMe ? 'You' : 'Them') + (last.sms ? ' · Text' : ' · Email') +
       '</span>' +
     '</div>';
+}
+
+
+// ── The one conversation button (user, 2026-12-08) ──────────────────────────
+// Email and texts live in the same thread, so the card has ONE door to it.
+// Before anything has gone either way it reads Email/Text and opens the
+// Compose window (first-contact email + text side by side); the moment a
+// message exists it reads Thread and opens the conversation. Same on Initiate
+// and Trial. The label follows the thread cache; the click decides afresh, so
+// a click before the threads load still lands in the right window.
+// Until the threads have loaded we do not know which it is, so the button
+// waits (disabled, "Thread") rather than say Email/Text and then flip.
+var _trThreadsKnown = false;
+
+function _trConvHas(email) {
+  var t = (_trThreadCache || {})[email];
+  return !!(t && t.messages && t.messages.length);
+}
+
+function _trConvInner(has) {
+  return has ? TEXT_ICON + '<span>Thread</span>'
+             : ENVELOPE_ICON + TEXT_ICON + '<span>Email/Text</span>';
+}
+
+function _trConvTip(has) {
+  return has ? 'Opens a window.\nThe emails and texts with them.\nReply by email or text from there.'
+             : 'Opens a window.\nFirst-contact email and text, side by side.\nNothing sends until you press Send.\n(Not in Email list.)';
+}
+
+function _trConvBtnHtml(a) {
+  var id = emailToId(a.email || '');
+  var has = !_trThreadsKnown || _trConvHas(a.email || '');
+  return '<button class="link-btn amber opens-window" id="fcconv-' + id + '"' + (_trThreadsKnown ? '' : ' disabled') +
+    ' onclick="_trConvOpen(\'' + id + '\')" ' +
+    'data-tip="' + _trConvTip(has) + '" data-tip-wrap>' + _trConvInner(has) + '</button>';
+}
+
+function _trConvSyncAll() {
+  Array.prototype.forEach.call(document.querySelectorAll('[id^="fcconv-"]'), function (b) {
+    var has = _trConvHas(_trThreadEmail(b.id.slice(7)));
+    b.disabled = false;
+    b.innerHTML = _trConvInner(has);
+    b.setAttribute('data-tip', _trConvTip(has));
+  });
+}
+
+function _trConvOpen(id) {
+  var email = _trThreadEmail(id);
+  if (!email) return;
+  if (_trConvHas(email)) _trThreadWin(id); else _trThreadWin(id, 'email');
 }
 
 
