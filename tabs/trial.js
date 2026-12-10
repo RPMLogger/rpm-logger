@@ -2914,7 +2914,8 @@ function _trThreadWin(id, focus) {
       var emTail = (t.threadId || emFirst)
         ? '<div id="thStatus" style="margin-top:12px"></div>' +
           _tlActs((emFirst ? '<button class="link-btn" onclick="_trRenderPreview((document.getElementById(\'thBody\')||{}).value||\'\',\'thPrev\')">' + DETAILS_ICON + '<span>Preview</span></button>' : '') +
-            '<button class="link-btn bright" id="thBtn" onclick="' + (emFirst ? '_trThreadWinFirst()' : '_trThreadWinSend(\'' + t.threadId + '\')') + '">' + SEND_ICON + '<span>Send</span></button>') +
+            '<button class="link-btn bright" id="thBtn" onclick="' + (emFirst ? '_trThreadWinFirst()' : '_trThreadWinSend(\'' + t.threadId + '\')') + '"' +
+              (compose && emFirst && t.phone ? ' data-tip="Sends the email and the text together.\nThen they show in Intake Comms." data-tip-left data-tip-wrap' : '') + '>' + SEND_ICON + '<span>Send</span></button>') +
           (emFirst ? '<div id="thPrev"></div>' : '')
         : '';
       var emDown = compose && emFirst;   // buttons go to the bottom of the window
@@ -2936,9 +2937,10 @@ function _trThreadWin(id, focus) {
             (compose
               ? '<div class="ts-thread tv-rv-thread rv-thread"><div id="thTxBody" class="ts-bub tv-rv-bub rv-bub" contenteditable="plaintext-only">' + (fresh ? inqEsc(_trSmsText(first)) : '') + '</div></div>'
               : '<textarea id="thTxBody" rows="4" class="rpm-field"></textarea>') +
-            '<div id="thTxStatus" style="margin-top:12px"></div>' +
+            // Compose window: no Send of its own, the one Send at the bottom sends both (user, 2026-12-10).
+            (compose ? '' : '<div id="thTxStatus" style="margin-top:12px"></div>' +
             _tlActs('<button class="link-btn bright" id="thTxBtn" onclick="_trThreadWinText()">' +
-              (t.messages.some(function (m) { return m.sms; }) ? REPLY_ICON + '<span>Reply</span>' : SEND_ICON + '<span>Send</span>') + '</button>') + '</div>'   // emails Send, texts Reply (user, 2026-11-20)
+              (t.messages.some(function (m) { return m.sms; }) ? REPLY_ICON + '<span>Reply</span>' : SEND_ICON + '<span>Send</span>') + '</button>')) + '</div>'   // emails Send, texts Reply (user, 2026-11-20)
         : '<div class="tr-cell tr-reply"></div>';
       // Third part, full width: the open times to offer, ticked ones written into the email (user, 2026-11-21).
       var times = _trFindAccepted(email)
@@ -3084,6 +3086,11 @@ function _trThreadWinFirst() {
   var subject = (document.getElementById('thSubject') || {}).value || '';
   if (!url || !email) return;
   if (!body.trim()) { rpmHalf(st, 'Write something first'); return; }
+  // Compose window: the text goes with the email, one Send (user, 2026-12-10).
+  var txEl = _trThreadWinCompose ? document.getElementById('thTxBody') : null;
+  var txBody = txEl ? _trSmsPlain((txEl.tagName === 'DIV' ? txEl.innerText : txEl.value) || '') : '';
+  var txTo = txEl && _trThreadWinT && _trThreadWinT.phone;
+  if (txEl && txTo && !txBody.trim()) { rpmHalf(st, 'Write the text too'); return; }
   st.innerHTML = '';
   btn.disabled = true; _trSetLabel(btn, 'Sending…');
   rpmBusy(win, btn, true); ov._busy = true;
@@ -3093,15 +3100,27 @@ function _trThreadWinFirst() {
         '&subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body))
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      rpmBusy(win, btn, false); ov._busy = false;
-      if (!d.success) { btn.disabled = false; _trSetLabel(btn, 'Send'); rpmFail(st, d.message || ''); return; }
-      _trSetLabel(btn, 'Sent ✓');
+      // Still busy while the text goes (the busy look ends below).
+      if (!d.success) { rpmBusy(win, btn, false); ov._busy = false; btn.disabled = false; _trSetLabel(btn, 'Send'); rpmFail(st, d.message || ''); return; }
       _trCmpSaveOffers(email);
-      _trLoadAccepted();
-      var id = emailToId(email);
-      _trRefreshThreads(function () {
-        var o = document.getElementById('thOverlay');
-        if (o && o.classList.contains('open')) _trThreadWin(id);   // after a send the window is the Thread (user, 2026-11-21)
+      // The email is out; now the text, if there is one.
+      var textSent = !txTo ? Promise.resolve(true) :
+        fetch(url + '?action=sendCommsReply&to=' + encodeURIComponent(txTo) + '&body=' + encodeURIComponent(txBody))
+          .then(function (r) { return r.json(); })
+          .then(function (x) { if (!x.success) throw new Error(x.message || ''); return true; });
+      textSent.then(function () {
+        rpmBusy(win, btn, false); ov._busy = false;
+        _trSetLabel(btn, 'Sent ✓');
+        _trLoadAccepted();
+        _trRefreshThreads();
+        // Both out: the window closes; the conversation carries on in Intake Comms (user, 2026-12-10).
+        setTimeout(function () { _trThreadWinClose(); }, 900);
+      }).catch(function () {
+        rpmBusy(win, btn, false); ov._busy = false;
+        _trSetLabel(btn, 'Sent ✓');
+        _trLoadAccepted();
+        _trRefreshThreads();
+        rpmFail(st, 'The email went out, the text did not. Send the text from Intake Comms.');
       });
     })
     .catch(function () {

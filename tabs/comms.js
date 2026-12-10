@@ -22,7 +22,10 @@ var commsSelected = {};       // sheet row → true
 
 // ── Entry point (called from switchTab) ─────────────────────────────────────
 function initCommsTab() {
+  var icChanged = typeof icTakeMode === "function" && icTakeMode();   // Intake Comms opens this page in intake mode (tabs/intake-comms.js)
   commsEnsureExtras();
+  if (typeof icPaintComms === "function") icPaintComms(icChanged);
+  if (typeof icLoadPeople === "function") icLoadPeople();   // intake people: listed in Intake Texts, kept out of Others
   if (!(typeof rpmNav !== "undefined" && rpmNav.restoring)) commsShowOthers(false);   // the tab opens on Students; Back puts Others back itself
   setCommsFilter(commsFilter);   // paint the filter row to match the live filter
   loadCommsInbox();
@@ -73,12 +76,14 @@ function stopCommsPolling() {
 function renderCommsInbox() {
   var inbox = document.getElementById("commsInbox");
   if (!inbox) return;
+  if (typeof icTag === "function") icTag();   // m.intake = an Initiate / Trial person's text
   updateCommsBadge();
   var filtered = commsMessages.filter(function(m) {
     // Scams (Google listing robocall, flagged by the backend) only show under
     // their own Scam filter: never in All / Text / Voicemail / Unanswered.
     if (m.source === "out") return false;   // my replies live in the conversation, not the list
     if (m.student) return false;            // students have their own column (2026-11-01)
+    if (m.intake) return false;             // Initiate / Trial people live in Intake Comms (2026-12-10)
     if (commsFilter === "scam") return m.scam;
     if (m.scam) return false;
     if (commsFilter === "sms") return m.source === "sms";
@@ -166,9 +171,10 @@ var commsDraftText = "";      // what I'd typed in the draft when I clicked away
 function commsStudentPeople(archived) {
   var byKey = {};
   (archived ? commsArchived : commsMessages).forEach(function (m) {
-    if (!m.student || m.scam) return;
+    var who = typeof icMode !== "undefined" && icMode ? m.intake : m.student;   // Intake Comms lists its own people
+    if (!who || m.scam) return;
     var k = commsKey(m.fromNumber);
-    if (!byKey[k]) byKey[k] = { key: k, name: m.student, number: m.fromNumber, msgs: [] };
+    if (!byKey[k]) byKey[k] = { key: k, name: who, number: m.fromNumber, msgs: [] };
     byKey[k].msgs.push(m);
   });
   return Object.keys(byKey).map(function (k) {
@@ -197,7 +203,7 @@ function renderCommsStudents() {
       p.msgs.some(function (m) { return String(m.body || m.transcript || "").toLowerCase().indexOf(q) >= 0; });
   });
   // Searching a student I haven't texted yet still finds them (a new conversation).
-  if (q) commsStudents.forEach(function (s) {
+  if (q) commsRoster().forEach(function (s) {
     var k = commsKey(s.number);
     if (s.name.toLowerCase().indexOf(q) >= 0 && !people.some(function (p) { return p.key === k; }))
       shown.push({ key: k, name: s.name, number: s.number, msgs: [], latest: null, waiting: false });
@@ -238,7 +244,7 @@ function renderCommsStudents() {
       // Mark it picked at once (border), then open after the browser has painted that (user, 2026-11-18: click felt dead for a while).
       document.querySelectorAll("#commsStuList .cm-conv.cm-sel").forEach(function (r) { r.classList.remove("cm-sel"); });
       row.classList.add("cm-sel");
-      var det = m || { row: 0, source: "sms", fromNumber: p.number, fromName: p.name, student: p.name, responded: true, blank: true };
+      var det = m || commsBlank(p);
       requestAnimationFrame(function () { setTimeout(function () { commsPaneOpen(det); }, 0); });
     };
     if (m && !p.archived) row.oncontextmenu = function (e) { e.preventDefault(); commsConvMenu(e, p); };
@@ -415,13 +421,12 @@ function commsPaintPane(jump) {
   }
   commsToShow(false);
   var d = commsPaneDetail;
-  to.textContent = commsOnDraft ? "" : d ? (d.student || d.fromName || commsFormatPhone(d.fromNumber)) : "";
+  to.textContent = commsOnDraft ? "" : d ? (d.student || d.intake || d.fromName || commsFormatPhone(d.fromNumber)) : "";
   // An archived conversation is read-only: no text box, no Mark answered.
   if (input) input.style.visibility = d && !d.archived ? "" : "hidden";
   if (mark) mark.style.display = d && !d.archived && commsOpenInThread(d).length ? "" : "none";
   if (d && d.archived) to.textContent += " · Archived";
   if (head) head.style.visibility = d ? "" : "hidden";   // clean right side until a click (user, 2026-11-09)
-  commsPaintTripConfirm(d);
   if (!d) { th.innerHTML = ""; return; }
   var atBottom = th.scrollHeight - th.scrollTop - th.clientHeight < 40;
   th.innerHTML = commsThreadHtml(d);
@@ -533,7 +538,7 @@ function commsPaneSendNow(d, box, btn, body, pic) {
   var to = d.fromNumber, key = commsKey(to), sentAt = Date.now();
   var msg = { row: 0, timestamp: new Date().toISOString(), source: "out", fromNumber: to,
     audioUrl: pic ? (pic.pdf ? "file|" + pic.name + "|" : pic.dataUrl) : "",
-    fromName: d.fromName || "", student: d.student || "", body: body, responded: true, _pending: true };
+    fromName: d.fromName || "", student: d.student || "", intake: d.intake || "", body: body, responded: true, _pending: true };
   commsMessages.push(msg);
   box.value = "";
   commsPaneImage = null; commsPaintChip();
@@ -667,9 +672,9 @@ function commsPaneMark() {
 function commsPaintNewText() {
   var menu = document.getElementById("cmNewList");
   if (!menu) return;
-  menu.innerHTML = commsStudents.slice().sort(function (a, b) { return a.name.localeCompare(b.name); })
+  menu.innerHTML = commsRoster().slice().sort(function (a, b) { return a.name.localeCompare(b.name); })
     .map(function (s, i) { return '<button type="button" class="cm-new-opt" data-i="' + i + '">' + commsEscape(s.name) + '</button>'; }).join("");
-  var sorted = commsStudents.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+  var sorted = commsRoster().slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
   menu.querySelectorAll(".cm-new-opt").forEach(function (b) {
     b.onclick = function (e) {
       e.stopPropagation();
@@ -677,7 +682,7 @@ function commsPaintNewText() {
       var s = sorted[+b.dataset.i], k = commsKey(s.number);
       var last = commsMessages.filter(function (m) { return commsKey(m.fromNumber) === k; })
         .sort(function (a, b) { return new Date(b.timestamp) - new Date(a.timestamp); })[0];
-      commsPaneOpen(last || { row: 0, source: "sms", fromNumber: s.number, fromName: s.name, student: s.name, responded: true, blank: true });
+      commsPaneOpen(last || commsBlank(s));
     };
   });
 }
@@ -744,7 +749,7 @@ function commsDraftDetail() {
   var s = commsDraftTo, k = commsKey(s.number);
   var last = commsMessages.filter(function (m) { return commsKey(m.fromNumber) === k; })
     .sort(function (a, b) { return new Date(b.timestamp) - new Date(a.timestamp); })[0];
-  return last || { row: 0, source: "sms", fromNumber: s.number, fromName: s.name, student: s.name, responded: true, blank: true };
+  return last || commsBlank(s);
 }
 
 function commsBackToDraft() {
@@ -781,7 +786,7 @@ function commsToType(e) {
   var raw = inp.value, q = raw.trim().toLowerCase();
   commsToTyped = raw;
   var digits = q.replace(/\D/g, "");
-  commsToHits = !q ? [] : commsStudents.filter(function (s) {
+  commsToHits = !q ? [] : commsRoster().filter(function (s) {
     return s.name.toLowerCase().split(/\s+/).some(function (w) { return w.indexOf(q) === 0; }) ||
       s.name.toLowerCase().indexOf(q) === 0 || (digits.length >= 3 && String(s.number).replace(/\D/g, "").indexOf(digits) >= 0);
   }).sort(function (a, b) {
@@ -858,7 +863,7 @@ function updateCommsBadge() {
     badge.style.display = open > 0 ? "" : "none";
   }
   // The filter counts are for the Others column; the nav badge above counts everyone.
-  var others = real.filter(function (m) { return !m.student; });
+  var others = real.filter(function (m) { return !m.student && !m.intake; });   // intake people's texts are in Intake Comms
   var sms = 0, vm = 0;
   others.forEach(function (m) {
     if (m.source === "voicemail") vm++; else sms++;
@@ -1178,8 +1183,8 @@ function commsEnsureExtras() {
               '<button type="button" class="cm-to-chip" id="cmToChip" hidden onclick="commsToChange()"><span></span>' + COMMS_CHEVRON_ICON + '</button>' +
               '<input class="cm-to-input" id="cmToInput" hidden autocomplete="off" spellcheck="false" oninput="commsToType(event)" onkeydown="commsToKey(event)">' +
               '<span class="cm-to-sugg" id="cmToSugg" hidden></span>' +
-              // A student on an active trip, not yet confirmed: confirm here after sorting it out (user, 2026-11-25)
-              '<button type="button" class="link-btn cm-trip-confirm" id="cmTripConfirm" hidden onclick="commsTripConfirm()" data-tip="Instant.\nMarks their trip dates confirmed.\nNothing is sent." data-tip-left data-tip-wrap>Manual confirm</button></div>' +   // Mark answered button removed: Edit → Mark read + right-click cover it (user, 2026-11-09)
+              // Manual confirm (trip dates) taken out of Comms (user, 2026-12-10: it belongs elsewhere).
+              '</div>' +   // Mark answered button removed: Edit → Mark read + right-click cover it (user, 2026-11-09)
             '<div class="cm-pane-thread" id="cmPaneThread"></div>' +
             '<div class="cm-attach-chip" id="cmPaneChip" hidden></div>' +
             '<div class="cm-msgr-input">' +
@@ -1389,7 +1394,7 @@ document.addEventListener("contextmenu", function (e) {
 // The note text for a bubble: "(from text) <their text> · Nov 7", under the student's name.
 function commsNoteOf(bub) {
   var d = commsPaneDetail || commsDetail || {};
-  var name = d.student || d.fromName || commsFormatPhone(d.fromNumber || "");
+  var name = d.student || d.intake || d.fromName || commsFormatPhone(d.fromNumber || "");
   var when = new Date(+bub.dataset.when).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   return { name: name, note: "(from text) " + bub.dataset.note + " \u00b7 " + when };
 }
@@ -1698,33 +1703,6 @@ function commsLoadTrips() {
         (t.students || []).forEach(function (x) { var k = commsPhoneKey(x.phone); if (k) m[k] = { row: x.row, name: x.name, confirmedAt: x.confirmedAt }; });
       });
       commsTrips = m;
-      commsPaintTripConfirm(commsPaneDetail);
     })
     .catch(function () {});
-}
-function commsTripOf(d) {
-  if (!d || d.archived) return null;
-  var t = commsTrips[commsPhoneKey(d.fromNumber)];
-  return t && !t.confirmedAt ? t : null;
-}
-function commsPaintTripConfirm(d) {
-  var b = document.getElementById("cmTripConfirm");
-  if (!b) return;
-  var t = commsOnDraft ? null : commsTripOf(d);
-  b.hidden = !t;
-  if (t) { b.disabled = false; b.textContent = "Manual confirm"; }
-}
-function commsTripConfirm() {
-  var url = getScriptUrl(), t = commsTripOf(commsPaneDetail), b = document.getElementById("cmTripConfirm");
-  if (!url || !t || !b) return;
-  b.disabled = true; b.textContent = "Saving";
-  callScript(url, "markTravelConfirmed", { row: t.row }, function (res) {
-    if (res && res.success === false) {
-      b.disabled = false; b.textContent = "Manual confirm";
-      if (typeof rpmAlert === "function") rpmAlert({ title: "Not saved", message: String(res.message || "Try again") });
-      return;
-    }
-    t.confirmedAt = new Date().toISOString();
-    b.hidden = true;
-  });
 }

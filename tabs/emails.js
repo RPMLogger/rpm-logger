@@ -22,6 +22,13 @@ var _emCur = null;         // the email open on the right: { key, e }
 var _emCounts = { students: 0, gbusiness: 0, names: [] };
 
 function initEmailsTab() {
+  var icChanged = typeof icTakeMode === "function" && icTakeMode();   // Intake Comms opens this page in intake mode (tabs/intake-comms.js)
+  if (typeof icPaintEmails === "function") icPaintEmails();
+  if (typeof icMode !== "undefined") {
+    if (icMode) _emKey = "intake";
+    else if (_emKey === "intake") _emKey = "students";
+    if (icChanged) _emPane(null);
+  }
   var hb = document.querySelector("#tab-emails .em-headbox");
   if (hb && !hb.querySelector(".ms-switch")) hb.insertAdjacentHTML("beforeend", rpmMsgSwitchHtml("emails"));   // Texts / Emails (2026-11-22)
   _emPlates();
@@ -40,8 +47,9 @@ function emShow(key) {
   _emRender();
   var url = getScriptUrl();
   if (!url) return;
-  fetch(url + "?action=getEmails&section=" + key)
-    .then(function (r) { return r.json(); })
+  // Intake: their emails from the First Contact threads (tabs/intake-comms.js).
+  (key === "intake" ? icFetchEmails().then(function (rows) { return { success: true, emails: rows }; })
+    : fetch(url + "?action=getEmails&section=" + key).then(function (r) { return r.json(); }))
     .then(function (data) {
       if (!data || !data.success) throw new Error((data && data.message) || "No answer");
       var rows = data.emails || [];
@@ -62,7 +70,7 @@ function _emRender() {
   if (rows.err) { list.innerHTML = '<div id="emErr"></div>'; rpmFail(document.getElementById("emErr"), rows.err, "left"); return; }
   if (!rows.length) {
     list.innerHTML = '<div class="cm-none cm-list-empty">' +
-      (key === "students" ? "No emails from students yet." : "No Google Business emails in 2026.") + '</div>';
+      (key === "students" ? "No emails from students yet." : key === "intake" ? "No emails from intake people yet." : "No Google Business emails in 2026.") + '</div>';
     return;
   }
   // New ones first, then newest first.
@@ -85,7 +93,7 @@ function _emWhen(e) {
 function _emHot(e) { return e.isNew || e.unread ? 1 : 0; }
 
 function _emRowHtml(key, i, e) {
-  var who = key === "students" ? e.name : e.from;
+  var who = key !== "gbusiness" ? e.name : e.from;
   var on = _emCur && _emCur.e.id === e.id;
   return '<div class="cm-conv' + (_emHot(e) ? ' cm-wait' : '') + (on ? ' em-on' : '') + '" onclick="_emOpen(\'' + key + '\',' + i + ')">' +
     '<span class="cm-dot"></span>' +
@@ -107,14 +115,14 @@ function _emPane(cur) {
     read.innerHTML = '<div class="cm-none cm-thread-empty em-pick">Pick an email on the left.</div>';
     return;
   }
-  var e = cur.e, student = cur.key === "students";
+  var e = cur.e, student = cur.key !== "gbusiness";   // students + intake: a person's email
   var who = student ? e.name : e.from;
   head.innerHTML = '<span class="cm-ava">' + inqEsc(_emInitials(who)) + '</span>' +
     '<span class="em-head-main"><span class="em-head-from">' + inqEsc(who) + '</span>' +
       '<span class="em-head-subj">' + inqEsc(e.subject) + '</span>' +
       '<span class="em-head-to">' + (student ? 'From: ' + inqEsc(e.email) : 'To: redpickmusic@gmail.com') + '</span></span>' +
     '<span class="em-head-side"><span class="em-head-when">' + inqEsc(student && e.time ? e.time + ' · ' + e.date : e.date) + '</span>' +
-      '<a class="link-btn em-gmail" href="https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(e.id) + '" target="_blank" rel="noopener" ' +
+      '<a class="link-btn em-gmail" href="https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(e.thread || e.id) + '" target="_blank" rel="noopener" ' +
         'data-tip="Opens elsewhere.\nThis email in Gmail, to reply there." data-tip-left><span>Open in Gmail</span><span data-icon="out">' + OPEN_OUT_ICON + '</span></a></span>';
   read.innerHTML = '<div id="emMsgStatus" class="em-status"></div>';
 }
@@ -142,6 +150,7 @@ function _emOpen(key, i, reopen) {
   if (!e) return;
   try { localStorage.setItem(_emLastKey(key), e.id); } catch (x) {}
   _emPane({ key: key, e: e });
+  if (key === "intake") { icShowEmail(e); _emRender(); return; }   // the text came with the list
   _emRender();
   rpmSetLoading(document.getElementById("emMsgStatus"), "Opening");
   fetch(getScriptUrl() + "?action=getGBusinessMessage&id=" + encodeURIComponent(e.id))
@@ -336,7 +345,7 @@ function rpmMsgSwitchHtml(on) {
   _rpmMsgSwitchCss();
   var b = function (key, label, tab) {
     var lit = key === on;
-    return "<span class='ms-amp'><button type='button'" + (lit ? " class='lit' aria-pressed='true'" : " onclick=\"switchTab('" + tab + "')\"") +
+    return "<span class='ms-amp'><button type='button'" + (lit ? " class='lit' aria-pressed='true'" : " onclick=\"rpmMsgSwitch('" + tab + "')\"") +
       " data-tip='" + (lit ? "You're here." : "Instant.\nShows " + label + ".") + "'>" + label + "</button></span>";
   };
   return "<span class='ms-switch'>" + b("texts", "Texts", "comms") + b("emails", "Emails", "emails") + "</span>";
