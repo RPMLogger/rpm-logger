@@ -226,5 +226,6 @@ function icShowEmail(e) {
   if (!read) return;
   var html = inqEsc(e.text || "").replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
   read.innerHTML = '<div class="em-text">' + (html || "(no text)") + '</div>';
+  if (typeof _emPaintMine === "function") _emPaintMine(e);
   if (e.isNew) { icMarkSeen(e.id); e.isNew = false; }
 }

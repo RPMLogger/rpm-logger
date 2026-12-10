@@ -110,6 +110,7 @@ function _emPane(cur) {
   _emCur = cur;
   var head = document.getElementById("emHead"), read = document.getElementById("emRead");
   if (!head) return;
+  _emReplyBar(cur);
   if (!cur) {
     head.innerHTML = "";
     read.innerHTML = '<div class="cm-none cm-thread-empty em-pick">Pick an email on the left.</div>';
@@ -125,6 +126,77 @@ function _emPane(cur) {
       '<a class="link-btn em-gmail" href="https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(e.thread || e.id) + '" target="_blank" rel="noopener" ' +
         'data-tip="Opens elsewhere.\nThis email in Gmail, to reply there." data-tip-left><span>Open in Gmail</span><span data-icon="out">' + OPEN_OUT_ICON + '</span></a></span>';
   read.innerHTML = '<div id="emMsgStatus" class="em-status"></div>';
+}
+
+// ─── REPLY (user, 2026-12-10) ───────────────────────────────────────────────
+// A reply box under the open email, like Comms' text box: Students and Intake,
+// not G Business (Google's own notifications). It answers inside their Gmail
+// thread from RED PICK MUSIC, plain, no logo (the logo is for the first email
+// and automatic ones). Students: replyStudentEmail (the email's id); Intake:
+// replyFirstContact (the thread). What I sent shows under their email, blue.
+function _emReplyBar(cur) {
+  var conv = document.querySelector("#tab-emails .em-msgr > .cm-msgr-conv");
+  if (!conv) return;
+  var bar = document.getElementById("emReplyBar");
+  if (!bar) {
+    conv.insertAdjacentHTML("beforeend",
+      '<div class="cm-msgr-input" id="emReplyBar">' +
+        '<textarea class="cm-reply" id="emReply" rows="1" placeholder="Reply by email" ' +
+          'onkeydown="if ((event.metaKey || event.ctrlKey) && event.key === \'Enter\') { event.preventDefault(); _emSend(); }"></textarea>' +
+        '<button class="link-btn cm-send" id="emSendBtn" onclick="_emSend()" data-tip="Sends a reply in their Gmail thread.\nCmd Enter sends too." data-tip-left data-tip-wrap>Send</button></div>' +
+      '<div id="emReplyStatus" class="em-reply-st"></div>');
+    bar = document.getElementById("emReplyBar");
+  }
+  var on = !!cur && (cur.key === "students" || (cur.key === "intake" && !!cur.e.thread));
+  bar.style.display = on ? "" : "none";
+  var st = document.getElementById("emReplyStatus");
+  if (st) st.innerHTML = "";
+  var box = document.getElementById("emReply"), btn = document.getElementById("emSendBtn");
+  if (box && (!_emReplyFor || !cur || _emReplyFor !== cur.e.id)) box.value = "";   // another email: an empty box
+  if (btn) { btn.disabled = false; btn.textContent = "Send"; }
+  _emReplyFor = cur ? cur.e.id : null;
+}
+var _emReplyFor = null;
+
+function _emSend() {
+  var cur = _emCur, box = document.getElementById("emReply"), btn = document.getElementById("emSendBtn");
+  var st = document.getElementById("emReplyStatus"), url = getScriptUrl();
+  if (!cur || !box || !btn || !url) return;
+  var body = box.value.trim();
+  if (!body) { box.focus(); return; }
+  var e = cur.e;
+  var q = cur.key === "intake"
+    ? "?action=replyFirstContact&threadId=" + encodeURIComponent(e.thread) + "&body=" + encodeURIComponent(body)
+    : "?action=replyStudentEmail&id=" + encodeURIComponent(e.id) + "&body=" + encodeURIComponent(body);
+  btn.disabled = true; btn.textContent = "Sending…";
+  if (st) st.innerHTML = "";
+  fetch(url + q)
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || !d.success) { var x = new Error((d && d.message) || "Not sent"); x.refused = true; throw x; }
+      box.value = "";
+      btn.textContent = "Sent ✓";
+      setTimeout(function () { if (btn.textContent === "Sent ✓") { btn.disabled = false; btn.textContent = "Send"; } }, 1500);
+      e.isNew = false; e.unread = false;
+      (e._mine = e._mine || []).push(body);
+      if (_emCur && _emCur.e === e) _emPaintMine(e);
+      _emRender();
+      if (cur.key === "students") fetchEmailsUnread();
+    })
+    .catch(function (err) {
+      btn.disabled = false; btn.textContent = "Send";
+      if (st) rpmFail(st, err && err.refused ? err.message : "No answer from Google. It may have gone out: check Sent mail before sending again.", "left");
+    });
+}
+
+// My replies sent from here, under their email (blue = mine, like texts).
+function _emPaintMine(e) {
+  var read = document.getElementById("emRead");
+  if (!read || !e._mine || !e._mine.length) return;
+  var old = read.querySelector(".em-mine");
+  if (old) old.remove();
+  read.insertAdjacentHTML("beforeend", '<div class="ts-thread tv-rv-thread rv-thread em-mine">' +
+    e._mine.map(function (t) { return '<div class="ts-bub tv-rv-bub rv-bub">' + inqEsc(t).replace(/\n/g, "<br>") + '</div>'; }).join("") + '</div>');
 }
 
 function _emInitials(name) {
@@ -179,6 +251,7 @@ function _emShowBody(key, e, html) {
   // Share wraps it all in one, 2026-11-16 Tianyi Cao): then show it uncut.
   var text = _emPlain(html, key === "students") || (key === "students" ? _emPlain(html, false) : "");
   read.innerHTML = '<div class="em-text">' + (text || "(no text)") + '</div>';
+  _emPaintMine(e);
   _emMarkNoted();
   if (key === "students" && typeof _snNotes !== "undefined" && !_snNotes && typeof _snLoad === "function") _snLoad(_emMarkNoted);   // notes read once, so the mark shows
 }
