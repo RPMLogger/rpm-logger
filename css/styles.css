@@ -7448,3 +7448,9 @@ html body #msgRack .mr-top > .mr-div:nth-of-type(2) { grid-column: 7; }
 html body #msgRack .mr-div { width: 1px; background: #262626; box-shadow: -1px 0 0 #000; }
 /* the amp head's inner line in the racks' gold piping (user, 2026-12-08; was grey #2c2c2c) */
 html body .container > .header::before { border-color: #5e4d2a; }
+/* Active Trips · Confirmations: Manual confirm TOOL (user, 2026-12-10; was a button in Comms). Pointer = checkmark in the magnifier's style. */
+html body #ctOverlay .ct-mconf-tool { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; }
+html body #ctOverlay .ct-mconf-tool .pg-check { width: 12px; height: 12px; }
+html body #ctOverlay.ct-tool-on .ann-conf-list .db-check { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpolyline points='5,17 12,24 27,8' fill='none' stroke='%23000' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolyline points='5,17 12,24 27,8' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 12 24, pointer; }
+html body #ctOverlay.ct-tool-on .ann-conf-list .db-check:not(.on) { color: var(--t-bright); }
+html body #ctOverlay .ann-conf-list .db-check.ct-saving { opacity: .45; pointer-events: none; }

@@ -486,10 +486,10 @@ function ctWin() {
   document.body.appendChild(w);
   return w;
 }
-function ctClose() { var w = document.getElementById("ctOverlay"); if (w) w.classList.remove("open"); }
+function ctClose() { ctToolSet(false); var w = document.getElementById("ctOverlay"); if (w) w.classList.remove("open"); }
 document.addEventListener("keydown", function (e) {
   var w = document.getElementById("ctOverlay");
-  if (e.key === "Escape" && w && w.classList.contains("open") && !document.querySelector(".rpm-dlg-overlay")) ctClose();
+  if (e.key === "Escape" && w && w.classList.contains("open") && !document.querySelector(".rpm-dlg-overlay")) { if (ctTool) ctToolSet(false); else ctClose(); }
 });
 
 function ctOpen() {
@@ -556,6 +556,9 @@ function ctCard(t) {
       "<button class='link-btn ts-archive-btn opens-window' data-a='archive'" + (canArch ? "" : " disabled") +
         " data-tip='" + archTip + "' data-tip-wrap" +
         ">" + (typeof TRAY_IN_ICON !== "undefined" ? TRAY_IN_ICON : "") + "<span>Archive</span></button>" +
+      // Manual confirm tool, next to Nudge (user, 2026-12-10)
+      "<button class='link-btn ct-mconf-tool" + (ctTool ? " ann-sort-on" : "") + "' data-a='mconf' data-tip='Instant. A tool, like the magnifier.\nClick names to confirm them, nothing is sent.\nClick a confirmed name to un-confirm.\nPress again or Esc to stop.' data-tip-wrap data-tip-left>" +
+        (typeof PAID_CHECK_ICON !== "undefined" ? PAID_CHECK_ICON : "") + "<span>Manual confirm</span></button>" +
       "<button class='link-btn' data-a='nudge'" + (waiting.length ? " data-tip='Asks first.\nTexts each awaiting student a short reminder to reply Y.\nShows in their conversation.' data-tip-wrap data-tip-left" : " disabled data-tip='Locked.\nNobody is awaiting.' data-tip-wrap data-tip-left") + ">Nudge " +
       (waiting.length ? waiting.length + " awaiting" : "") + "</button></div>";
   var mark = function (st) {
@@ -589,9 +592,10 @@ function ctCard(t) {
         x.state === "confirmed" ? "Confirmed " + ctDay(s.confirmedAt) + (s.method ? " · " + String(s.method).toLowerCase() : "") :
         x.state === "failed" ? "No phone on file. Not texted." :
         (nm ? "Awaiting. Nudged " + new Date(+nm[1], nm[2] - 1, +nm[3]).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Awaiting");
-      n.setAttribute("data-tip", why + "\nOpens their conversation.");
+      n.setAttribute("data-tip", why + (ctTool ? (x.state === "confirmed" ? "\nClick: un-confirm." : "\nClick: confirm. Nothing is sent.") : "\nOpens their conversation."));
+      if (ctPending[s.row]) n.classList.add("ct-saving");
       n.setAttribute("data-tip-wrap", "");
-      n.onclick = function () { ctClose(); annOpenConversation(x.name); };
+      n.onclick = function () { if (ctTool) { ctToolClick(s); return; } ctClose(); annOpenConversation(x.name); };
       box.appendChild(n);
     });
     g.querySelectorAll("[data-sort]").forEach(function (b) { b.classList.toggle("ann-sort-on", b.dataset.sort === annSort); });
@@ -600,9 +604,45 @@ function ctCard(t) {
   paintList();
   var ab = wrap.querySelector("[data-a='archive']");
   if (canArch) ab.onclick = function () { ctArchive(t, ab, studs.length - ok.length); };
+  wrap.querySelector("[data-a='mconf']").onclick = function () { ctToolSet(!ctTool); };
   var nb = wrap.querySelector("[data-a='nudge']");
   if (waiting.length) nb.onclick = function () { ctNudge(waiting.map(function (x) { return x.s; })); };
   return wrap;
+}
+
+// ─── MANUAL CONFIRM TOOL (user, 2026-12-10; was a button in Comms by mistake) ───
+// Like the magnifier: press it, the pointer becomes a checkmark, click names to
+// confirm them (a confirmed name un-confirms), press it again or Esc to stop.
+// Instant, nothing is sent. Saves each click at once and repaints from memory.
+var ctTool = false, ctPending = {};
+function ctToolSet(on) {
+  ctTool = !!on;
+  var w = document.getElementById("ctOverlay");
+  if (w) w.classList.toggle("ct-tool-on", ctTool);
+  document.querySelectorAll("#ctOverlay [data-a='mconf']").forEach(function (b) { b.classList.toggle("ann-sort-on", ctTool); });
+}
+function ctToolClick(s) {
+  if (ctPending[s.row]) return;
+  var url = getScriptUrl(); if (!url) return;
+  var was = s.confirmedAt, undo = !!was;
+  ctPending[s.row] = true;
+  s.confirmedAt = undo ? "" : _dateToYmd(new Date());
+  ctRender();
+  fetch(url + "?action=" + (undo ? "clearTravelConfirmed" : "markTravelConfirmed") + "&row=" + encodeURIComponent(s.row))
+    .then(function (r) { return r.json(); })
+    .catch(function () { return { success: false, message: "Connection error" }; })
+    .then(function (d) {
+      delete ctPending[s.row];
+      if (!d || !d.success) {
+        s.confirmedAt = was;
+        ctRender();
+        rpmAlert({ title: undo ? "Not un-confirmed" : "Not confirmed", message: s.name + ": " + ((d && d.message) || "Something went wrong.") });
+        return;
+      }
+      if (!undo && d.confirmedAt) s.confirmedAt = d.confirmedAt;
+      ctRender();
+      if (typeof commsLoadTrips === "function") commsLoadTrips();
+    });
 }
 
 // Nudge every awaiting student: the same short reminder Active Trips' Nudge sends, one call per student.
