@@ -414,7 +414,24 @@ function _trIsFormEmail(m) {
   return !m.fromMe && (/New form submission for/i.test(t) || /bandzoogle\.com\/ls\/click/i.test(t));
 }
 
+// A Gmail reaction (their 🎸 on my email, user 2026-12-10) is a small tag on my
+// email before it, like a tapback in Comms, not a bubble of its own. The backend
+// marks it (m.reaction, RPM_Emails.js rpmGmailReaction_). With no email of mine
+// before it, it stays a one-line note.
+function _trTagReactions(list) {
+  list.forEach(function (m) { m._rxTags = null; m._rxOn = false; });
+  list.forEach(function (m, i) {
+    if (!m.reaction) return;
+    for (var j = i - 1; j >= 0; j--) {
+      if (list[j].fromMe && !list[j].reaction) { (list[j]._rxTags = list[j]._rxTags || []).push(m.reaction); m._rxOn = true; return; }
+    }
+  });
+}
+
 function _trMsgRow(m, them) {
+  if (m.reaction) return m._rxOn ? '' :
+    '<div class="cm-stamp tr-stamp">' + inqEsc(m.date) + ' ' + inqEsc(m.time) + '</div>' +
+    '<div class="cm-react-note">' + inqEsc(m.reaction) + ' Reacted to your email</div>';
   // Messages-style bubbles (user, 2026-11-20; were left-edged blocks): yours blue on the right, theirs grey on
   // the left, the time centred over each, "Email" or "Text" after it. Long emails show their first lines; Show all opens them.
   if (_trIsFormEmail(m)) return '<div class="cm-stamp tr-stamp">Form submitted · ' + inqEsc(m.date) + ' ' + inqEsc(m.time) + '</div>';
@@ -424,8 +441,9 @@ function _trMsgRow(m, them) {
   var long = !m.sms && (text.length > 420 || text.split('\n').length > 12);
   return '<div class="cm-stamp tr-stamp">' + inqEsc(m.date) + ' ' + inqEsc(m.time) + (m.sms ? '' : '') + (kind !== 'Email' && kind !== 'Text' ? ' · ' + kind.replace(/^Text · /, '') : '') + '</div>' +
     // Emails: an outlined bubble with the Email tag inside (user, 2026-11-20); texts stay solid with the tail
-    '<div class="cm-msg ' + (mine ? 'out' : 'in') + ' tr-bub' + (long ? ' tr-long' : '') + '">' +   // emails and texts look alike: the section title says which
+    '<div class="cm-msg ' + (mine ? 'out' : 'in') + ' tr-bub' + (long ? ' tr-long' : '') + (m._rxTags ? ' cm-has-tag' : '') + '">' +   // emails and texts look alike: the section title says which
       '<div class="tr-bub-txt">' + inqEsc(text) + '</div>' +
+      (m._rxTags ? '<span class="cm-tag">' + inqEsc(m._rxTags.join('')) + '</span>' : '') +
       (long ? '<button type="button" class="link-btn tr-more" onclick="var b=this.closest(\'.tr-bub\');b.classList.toggle(\'tr-open\');this.textContent=b.classList.contains(\'tr-open\')?\'Show less\':\'Show all\'">Show all</button>' : '') +
     '</div>';
 }
@@ -2902,7 +2920,7 @@ function _trThreadWin(id, focus) {
       var tx = t.messages.filter(function (m) { return m.sms; }), em = t.messages.filter(function (m) { return !m.sms; });
       // EMAILS / TEXTS sit above the panels, outside their border (user, 2026-11-20).
       var head = function (label) { return '<div class="tr-cell tr-head"><label class="field-label tr-sec-l">' + label + '</label></div>'; };
-      var msgs = function (label, list, none) { return '<div class="tr-cell tr-msgs' + (label === 'Emails' ? ' tr-emails' : '') + '">' + (list.length ? '<div class="tr-bubs">' + list.map(function (m) { return _trMsgRow(m, first); }).join('') + '</div>' : '<div class="tr-none">' + none + '</div>') + '</div>'; };
+      var msgs = function (label, list, none) { _trTagReactions(list); return '<div class="tr-cell tr-msgs' + (label === 'Emails' ? ' tr-emails' : '') + '">' + (list.length ? '<div class="tr-bubs">' + list.map(function (m) { return _trMsgRow(m, first); }).join('') + '</div>' : '<div class="tr-none">' + none + '</div>') + '</div>'; };
       // The first-contact templates only when nothing has gone either way yet; once you are
       // talking (texts or emails), the boxes start empty (user, 2026-11-21: template under Mario's texts was weird).
       var fresh = !t.messages.length && !!_trFindAccepted(email);
@@ -3195,7 +3213,8 @@ function _trThreadSummary(id, msgs) {
         'Nothing sent yet.' +
       '</div>';
   }
-  var last = msgs[msgs.length - 1];
+  var real = msgs.filter(function (m) { return !m.reaction; });   // a Gmail 🎸 isn't a message
+  var last = real[real.length - 1] || msgs[msgs.length - 1];
   // Who wrote last is the only thing worth saying (is it your turn or
   // theirs); the count said nothing. Grey, a step darker than Show, on its
   // own line under it (2026-09-27).

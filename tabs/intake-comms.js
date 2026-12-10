@@ -10,9 +10,9 @@
 //                  they become a student (off those tabs) or are removed.
 //   Texts          their texts on the RPM line, Messages look, reply here.
 //                  These no longer show under Comms → Others.
-//   Emails         their emails, a glance like the Emails tab; Open in Gmail
-//                  to reply. Read from getFirstContactThreads (Gmail is the
-//                  record, nothing is stored).
+//   Emails         one conversation per person, their emails and mine, like
+//                  the Emails tab. Read from getFirstContactThreads (Gmail is
+//                  the record, nothing is stored).
 //
 // Nothing new on the backend: getTrialAccepted + getTrialStage give the
 // people, getFirstContactThreads their emails.
@@ -179,8 +179,11 @@ function icTs(date, time) {
   return x.getTime();
 }
 
-// Their emails (not mine, not texts), newest first, in the Emails tab's row shape.
-// New = written after my last email to them, and not opened here yet.
+// One conversation per person (user, 2026-12-10; was one row per email, theirs
+// only): their emails AND mine (not texts), oldest first, in the Emails tab's
+// conversation shape (tabs/emails.js). The row is the newest email. New = one
+// of theirs written after my last email and not opened here yet; a Gmail
+// reaction (🎸) is never New. Their ids stay email|time|index, so marks carry over.
 function icFetchEmails() {
   var url = getScriptUrl();
   return new Promise(function (res, rej) {
@@ -189,43 +192,40 @@ function icFetchEmails() {
         .then(function (r) { return r.json(); })
         .then(function (data) {
           if (!data || !data.success) throw new Error((data && data.message) || "No answer");
-          var seen = icSeen(), rows = [], byEmail = {};
+          var seen = icSeen(), rows = [], byEmail = {}, nNew = 0;
           (icPeople || []).forEach(function (p) { byEmail[p.email] = p; });
           Object.keys(data.threads || {}).forEach(function (em) {
             var t = data.threads[em], p = byEmail[em.toLowerCase()];
             if (!p) return;
-            var mail = (t.messages || []).filter(function (m) { return !m.sms; });
-            var lastMine = 0;
-            mail.forEach(function (m) { if (m.fromMe) lastMine = Math.max(lastMine, icTs(m.date, m.time)); });
-            mail.forEach(function (m, i) {
-              if (m.fromMe) return;
+            var all = t.messages || [], lastMine = 0, msgs = [];
+            all.forEach(function (m) { if (!m.sms && m.fromMe) lastMine = Math.max(lastMine, icTs(m.date, m.time)); });
+            all.forEach(function (m, i) {
+              if (m.sms) return;
               var ts = icTs(m.date, m.time), id = em + "|" + ts + "|" + i;
-              var text = String(m.text || "").trim();
-              rows.push({
-                id: id, thread: t.threadId || "", name: p.name, from: p.name, email: em,
-                subject: p.stage === "trial" ? "Trial lesson" : "First contact",
-                snippet: text.replace(/\s+/g, " ").slice(0, 140), text: text,
-                date: m.date, time: m.time, ts: ts,
-                isNew: ts > lastMine && !seen[id]
+              var form = typeof _trIsFormEmail === "function" && _trIsFormEmail(m);   // their form, not an email from them
+              msgs.push({
+                id: id, mine: !!m.fromMe, ts: ts, date: m.date, time: m.time, form: form,
+                text: m.reaction ? "" : String(m.text || "").trim(), reaction: m.reaction || "",
+                isNew: !m.fromMe && !m.reaction && !form && ts > lastMine && !seen[id]
               });
+            });
+            if (!msgs.length) return;
+            var last = msgs[msgs.length - 1], n = msgs.filter(function (x) { return x.isNew; }).length;
+            nNew += n;
+            rows.push({
+              id: em, thread: t.threadId || "", name: p.name, from: p.name, email: em,
+              subject: p.stage === "trial" ? "Trial lesson" : "First contact",
+              snippet: last.form ? "Form submitted" : last.reaction ? "Reacted " + last.reaction + " to your email"
+                : (last.mine ? "You: " : "") + last.text.replace(/\s+/g, " ").slice(0, 140),
+              date: last.date, time: last.time, ts: last.ts, isNew: n > 0, msgs: msgs
             });
           });
           rows.sort(function (a, b) { return b.ts - a.ts; });
           var n = document.getElementById("emIcN");
-          if (n) n.textContent = rows.filter(function (r) { return r.isNew; }).length || "";
+          if (n) n.textContent = nNew || "";
           res(rows);
         })
         .catch(rej);
     });
   });
-}
-
-// The open email: plain text straight from the thread (no second fetch).
-function icShowEmail(e) {
-  var read = document.getElementById("emRead");
-  if (!read) return;
-  var html = inqEsc(e.text || "").replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
-  read.innerHTML = '<div class="em-text">' + (html || "(no text)") + '</div>';
-  if (typeof _emPaintMine === "function") _emPaintMine(e);
-  if (e.isNew) { icMarkSeen(e.id); e.isNew = false; }
 }

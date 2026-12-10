@@ -1,19 +1,22 @@
 // ─── TABS / EMAILS.JS ───────────────────────────────────────────────────────
 // Emails tab (2026-11-02; two panes 2026-11-12, user): like Comms / Mail —
 // Mail's sidebar (the two mailboxes), the list, the open email on the right.
-//   Students     the 7 NEWEST emails from students and trial people
-//                (user, 2026-11-12; was the last 7 days), new ones first.
+//   Students     the 7 people (students, trial people) who emailed most
+//                recently, ONE conversation each (user, 2026-12-10: "all my and
+//                her back and forth with the timeline in one window"; was one
+//                row per email, theirs only). Opens as bubbles like Comms:
+//                theirs grey left, mine blue right, oldest first.
 //   G Business   the G-Business label, all of 2026.
 // Subscriptions + Everything else were dropped (user: Gmail has them).
-// A glance only (user, 2026-11-12): plain text, no reply box — Open in Gmail
-// to reply there. Backend RPM_Emails.js (getEmails&section=…). Texts stay in Comms.
+// Reply box under Students + Intake (2026-12-10). Backend RPM_Emails.js
+// (getEmails&section=…). Texts stay in Comms. G Business: one row per email.
 //
 // New = unread in Gmail, or (from Nov 2 2026) not yet opened here. The tab
 // badge + Home rack screen count new Student + G Business emails; each mailbox
 // shows its own. Re-checked every 10 min while the portal is open.
 
 var EM_SECTIONS = [
-  { key: "students",  title: "Students",   note: "Last 7 emails" },
+  { key: "students",  title: "Students",   note: "Last 7 people" },
   { key: "gbusiness", title: "G Business", note: "All of 2026" }
 ];
 var _emData = {};          // section key → rows (null while loading, {err} on failure)
@@ -101,7 +104,7 @@ function _emRowHtml(key, i, e) {
       '<span class="cm-conv-top"><span class="cm-conv-name">' + inqEsc(who) + '</span>' +
         '<span class="cm-conv-when">' + inqEsc(_emWhen(e)) + '</span></span>' +
       '<span class="em-subj">' + inqEsc(e.subject) + '</span>' +
-      (e.snippet ? '<span class="cm-conv-prev">' + inqEsc(e.snippet) + '</span>' : '') +
+      (e.snippet ? '<span class="cm-conv-prev">' + inqEsc(e.snippet.replace(/\uFFFC/g, "").trim() || "📎 Attachment") + '</span>' : '') +
     '</span></div>';
 }
 
@@ -167,7 +170,7 @@ function _emSend() {
   var e = cur.e;
   var q = cur.key === "intake"
     ? "?action=replyFirstContact&threadId=" + encodeURIComponent(e.thread) + "&body=" + encodeURIComponent(body)
-    : "?action=replyStudentEmail&id=" + encodeURIComponent(e.id) + "&body=" + encodeURIComponent(body);
+    : "?action=replyStudentEmail&id=" + encodeURIComponent(e.replyId) + "&body=" + encodeURIComponent(body);
   btn.disabled = true; btn.textContent = "Sending…";
   if (st) st.innerHTML = "";
   fetch(url + q)
@@ -178,8 +181,12 @@ function _emSend() {
       btn.textContent = "Sent ✓";
       setTimeout(function () { if (btn.textContent === "Sent ✓") { btn.disabled = false; btn.textContent = "Send"; } }, 1500);
       e.isNew = false; e.unread = false;
-      (e._mine = e._mine || []).push(body);
-      if (_emCur && _emCur.e === e) _emPaintMine(e);
+      var now = new Date();
+      e.msgs.forEach(function (m) { m.isNew = false; });
+      e.msgs.push({ id: "", mine: true, ts: now.getTime(), text: body, reaction: "", date: _emWhen({ ts: now.getTime() }),
+        time: now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) });
+      e.ts = now.getTime(); e.snippet = "You: " + body.replace(/\s+/g, " ").slice(0, 140);
+      if (_emCur && _emCur.e === e) _emShowConv(cur.key, e);
       _emRender();
       if (cur.key === "students") fetchEmailsUnread();
     })
@@ -189,14 +196,66 @@ function _emSend() {
     });
 }
 
-// My replies sent from here, under their email (blue = mine, like texts).
-function _emPaintMine(e) {
+// The conversation (user, 2026-12-10), Comms' bubbles: theirs grey on the left,
+// mine blue on the right, oldest first, a centred day + time over the first and
+// after any gap of an hour. A Gmail reaction (🎸) is a small tag on my email
+// before it, like a tapback in Comms; with none before it, a one-line note.
+// Opens at the bottom (newest). Right-click one of theirs → Student Note.
+function _emShowConv(key, e) {
   var read = document.getElementById("emRead");
-  if (!read || !e._mine || !e._mine.length) return;
-  var old = read.querySelector(".em-mine");
-  if (old) old.remove();
-  read.insertAdjacentHTML("beforeend", '<div class="ts-thread tv-rv-thread rv-thread em-mine">' +
-    e._mine.map(function (t) { return '<div class="ts-bub tv-rv-bub rv-bub">' + inqEsc(t).replace(/\n/g, "<br>") + '</div>'; }).join("") + '</div>');
+  if (!read) return;
+  _emConvCss();
+  var msgs = e.msgs || [], tags = new Map(), onMine = {};
+  msgs.forEach(function (m, i) {
+    if (!m.reaction) return;
+    for (var j = i - 1; j >= 0; j--) if (msgs[j].mine && !msgs[j].reaction) {
+      var t = tags.get(msgs[j]) || []; t.push(m.reaction); tags.set(msgs[j], t); onMine[i] = 1; return;
+    }
+  });
+  var esc = typeof commsEscape === "function" ? commsEscape : inqEsc;
+  var link = typeof commsLinkify === "function" ? commsLinkify
+    : function (h) { return h.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); };
+  var last = 0;
+  var html = msgs.map(function (m, i) {
+    if (m.reaction && onMine[i]) return "";
+    var stamp = "";
+    if (!last || m.ts - last > 3600000) stamp = '<div class="cm-stamp">' + inqEsc(_emStamp(m)) + '</div>';
+    last = m.ts;
+    if (m.form) return '<div class="cm-stamp">Form submitted · ' + inqEsc(_emStamp(m)) + '</div>';
+    if (m.reaction) return stamp + '<div class="cm-react-note">' + inqEsc(m.reaction) + ' to your email</div>';
+    var t = tags.get(m);
+    return stamp + '<div class="cm-msg ' + (m.mine ? "out" : "in") + (t ? " cm-has-tag" : "") + '" data-i="' + i + '">' +
+      '<div class="cm-msg-t">' + (link(esc(_emUnwrap(m.text))) || "📎 Attachment") + '</div>' +
+      (t ? '<span class="cm-tag">' + inqEsc(t.join("")) + '</span>' : "") + '</div>';
+  }).join("");
+  read.innerHTML = '<div class="cm-pane-thread em-conv" id="emConv">' + html + '</div>';
+  var box = document.getElementById("emConv");
+  box.scrollTop = box.scrollHeight;
+  _emMarkNoted();
+  if (key === "students" && typeof _snNotes !== "undefined" && !_snNotes && typeof _snLoad === "function") _snLoad(_emMarkNoted);   // notes read once, so the mark shows
+}
+// Plain-text email is hard-wrapped at ~76 characters, so a sentence breaks in the
+// middle of the bubble. A break after a long line, before a word, is that wrap:
+// it goes. Short lines (a list of times, a signature) keep theirs.
+function _emUnwrap(t) {
+  return String(t || "").replace(/\uFFFC/g, "").trim()   // an attachment's placeholder: the label says it instead
+    .replace(/([^\n]{55,})\n(?=[A-Za-z0-9(“"'])/g, "$1 ");
+}
+// "Wed Dec 10 2:05 PM": the day from ts, like Comms' stamps.
+function _emStamp(m) {
+  var d = m.ts ? new Date(m.ts) : null;
+  if (d && !isNaN(d) && typeof commsDayLabel === "function" && typeof commsClock === "function") return commsDayLabel(d) + " " + commsClock(d);
+  return [m.date, m.time].filter(Boolean).join(" ");
+}
+// Bits added from here, not styles.css: the conversation fills the pane like Comms'.
+function _emConvCss() {
+  if (document.getElementById("emConvCss")) return;
+  var st = document.createElement("style");
+  st.id = "emConvCss";
+  st.textContent = "#tab-emails .em-conv{flex:1 1 0;min-height:0}" +
+    "#tab-emails .em-conv .cm-msg{max-width:78%}" +
+    "#tab-emails .em-conv .cm-msg-t a{color:#8fb0d8}";
+  document.head.appendChild(st);
 }
 
 function _emInitials(name) {
@@ -222,7 +281,12 @@ function _emOpen(key, i, reopen) {
   if (!e) return;
   try { localStorage.setItem(_emLastKey(key), e.id); } catch (x) {}
   _emPane({ key: key, e: e });
-  if (key === "intake") { icShowEmail(e); _emRender(); return; }   // the text came with the list
+  if (e.msgs) {   // Students + Intake: the whole conversation came with the list
+    _emShowConv(key, e);
+    if (_emHot(e) && !reopen) _emMarkRead(key, e);
+    _emRender();
+    return;
+  }
   _emRender();
   rpmSetLoading(document.getElementById("emMsgStatus"), "Opening");
   fetch(getScriptUrl() + "?action=getGBusinessMessage&id=" + encodeURIComponent(e.id))
@@ -241,19 +305,14 @@ function _emOpen(key, i, reopen) {
     });
 }
 
-// The email in the portal's look (user, 2026-11-12: "gray screen and text"):
-// plain text on the grey screen, links kept, pictures and the sender's layout
-// dropped. A student's: only their own words, the quoted email under a reply cut off.
+// A G Business email in the portal's look (user, 2026-11-12: "gray screen and
+// text"): plain text, links kept, pictures and the sender's layout dropped.
+// (Students + Intake are conversations now: _emShowConv.)
 function _emShowBody(key, e, html) {
   var read = document.getElementById("emRead");
   if (!read) return;
-  // Cutting the quote can leave nothing when the whole email IS a quote (Mac Mail's
-  // Share wraps it all in one, 2026-11-16 Tianyi Cao): then show it uncut.
-  var text = _emPlain(html, key === "students") || (key === "students" ? _emPlain(html, false) : "");
+  var text = _emPlain(html, false);
   read.innerHTML = '<div class="em-text">' + (text || "(no text)") + '</div>';
-  _emPaintMine(e);
-  _emMarkNoted();
-  if (key === "students" && typeof _snNotes !== "undefined" && !_snNotes && typeof _snLoad === "function") _snLoad(_emMarkNoted);   // notes read once, so the mark shows
 }
 
 // ─── EMAIL → STUDENT NOTE (user, 2026-11-30) ────────────────────────────────
@@ -277,13 +336,15 @@ function _emNotesOf(e, box) {
     return !!m && all.indexOf(_emFlat(m[1])) >= 0;
   });
 }
+// One mark per email of theirs in the conversation (2026-12-10), like Comms' texts.
 function _emMarkNoted() {
-  var box = document.querySelector("#emRead .em-text");
-  if (!box) return;
-  box.classList.toggle("em-noted", !!(_emCur && _emCur.key === "students" && _emNotesOf(_emCur.e, box).length));
+  var stu = !!(_emCur && _emCur.key === "students");
+  document.querySelectorAll("#emRead .cm-msg.in[data-i]").forEach(function (b) {
+    b.classList.toggle("cm-noted", stu && _emNotesOf(_emCur.e, b).length > 0);
+  });
 }
 document.addEventListener("contextmenu", function (ev) {
-  var box = ev.target.closest && ev.target.closest("#emRead .em-text");
+  var box = ev.target.closest && ev.target.closest("#emRead .cm-msg.in[data-i]");
   if (!box || !_emCur || _emCur.key !== "students") return;
   ev.preventDefault();
   if (typeof commsCloseConvMenu === "function") commsCloseConvMenu();
@@ -292,7 +353,8 @@ document.addEventListener("contextmenu", function (ev) {
   var part = sel && !sel.isCollapsed && box.contains(sel.anchorNode) && box.contains(sel.focusNode) ? _emFlat(sel.toString()) : "";
   var body = part || _emFlat(box.textContent);
   if (!body || body === "(no text)") return;
-  var e = _emCur.e;
+  var cv = _emCur.e, one = (cv.msgs || [])[+box.getAttribute("data-i")] || {};
+  var e = { name: cv.name, email: cv.email, id: one.id, ts: one.ts, date: one.date };   // the note's time + source: that email
   var menu = document.createElement("div");
   menu.className = "cm-new-list cm-ctx";
   menu.id = "cmCtx";
@@ -367,6 +429,20 @@ function _emPlain(html, cutQuote) {
 }
 
 function _emMarkRead(key, e) {
+  if (e.msgs) {   // a conversation: each new email of theirs (Intake: seen in this browser)
+    var fresh = e.msgs.filter(function (m) { return m.isNew; });
+    e.isNew = false; e.unread = false;
+    fresh.forEach(function (m) {
+      m.isNew = false;
+      if (key === "intake") { if (typeof icMarkSeen === "function") icMarkSeen(m.id); return; }
+      fetch(getScriptUrl() + "?action=markEmailRead&id=" + encodeURIComponent(m.id))
+        .then(function () { fetchEmailsUnread(); }).catch(function () {});
+    });
+    if (key === "intake") { var n = document.getElementById("emIcN"), left = 0;
+      (_emData.intake || []).forEach(function (c) { (c.msgs || []).forEach(function (m) { if (m.isNew) left++; }); });
+      if (n) n.textContent = left || ""; }
+    return;
+  }
   var action = key === "gbusiness" ? "markGBusinessRead" : "markEmailRead";
   fetch(getScriptUrl() + "?action=" + action + "&id=" + encodeURIComponent(e.id))
     .then(function (r) { return r.json(); })
