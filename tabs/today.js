@@ -369,15 +369,58 @@ function _tdWeekHtml() {
 // lessons from the Calendar tab's week read (getCalendarWeek), so students can be asked ahead.
 var TD_HOL_DAYS = 15;   // starts 15 days ahead and counts down each day (user, 2026-10-24)
 var _tdHolDay = null;   // the day the reminder was last read for (one read + one pop-up a day)
+var TD_MINE_DAYS = 7;   // your own calendar events from 7 days ahead (user, 2026-12-10)
 
+// The pop-up has three parts (user, 2026-12-10): COMING UP (your Doctors / Personal / Gigs events, next
+// TD_MINE_DAYS days), NEXT WEEK (the Calendar tab's Analyze warnings not marked Known) and HOLIDAYS.
+// All three are read together; the pop-up opens if any has something to say.
 function _tdHolCheck() {
-  if (typeof _holUpcoming !== 'function') return;
   var day = _tdYmd();
   if (_tdHolDay === day) return;
   _tdHolDay = day;
   try { if (localStorage.getItem('tdHolShown') === day) return; } catch (e) {}
-  var near = _tdHolNear();
-  if (near.length) _tdHolLoad(near, day);
+  var near = typeof _holUpcoming === 'function' ? _tdHolNear() : [];
+  Promise.all([
+    near.length ? new Promise(function (res) { _tdHolLoad(near, res); }) : [],
+    _tdMineLoad(),
+    _tdAzLoad()
+  ]).then(function (r) {
+    if (_tdYmd() !== day) return;
+    var hol = r[0], mine = r[1], az = r[2];
+    // nothing real to say → no pop-up (a read that failed alone doesn't open it; it shows inside when it opens)
+    if (!hol.length && !(mine && mine.length) && !(az && !az.error && _tdAzOpenItems(az).length)) return;
+    _tdHolOpen(hol, mine, az);
+    try { localStorage.setItem('tdHolShown', day); } catch (e) {}
+  });
+}
+
+// Your own events (Doctors, Personal, Gigs) from today to TD_MINE_DAYS ahead → sorted list, or null if unread.
+function _tdMineLoad() {
+  var url = getScriptUrl();
+  if (!url || typeof _calMonday !== 'function') return Promise.resolve(null);
+  var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var from = _tdHolYmd(today), to = _tdHolYmd(new Date(today.getFullYear(), today.getMonth(), today.getDate() + TD_MINE_DAYS));
+  var mons = [_calMonday(0), _calMonday(1)];
+  if (_tdHolYmd(_calAddDays(mons[1], 7)) <= to) mons.push(_calMonday(2));
+  return Promise.all(mons.map(function (m) {
+    return fetch(url + '?action=getOtherCalendarsWeek&weekStart=' + _tdHolYmd(m) + '&cals=doctors,personal,gigs')
+      .then(function (r) { return r.json(); });
+  })).then(function (rs) {
+    if (rs.some(function (r) { return !r.success; })) return null;
+    return [].concat.apply([], rs.map(function (r) { return r.events || []; }))
+      .filter(function (e) { return e.date >= from && e.date <= to; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.startMin - b.startMin; });
+  }).catch(function () { return null; });
+}
+
+// Next week's Analyze result (tabs/calendar.js), or null if the Calendar tab's code isn't there.
+function _tdAzLoad() {
+  if (typeof _calAzLoad !== 'function') return Promise.resolve(null);
+  return new Promise(function (res) { _calAzLoad(res); });
+}
+function _tdAzOpenItems(az) {
+  var known = _calAzKnown();
+  return az.items.filter(function (it) { return !known[it.id]; });
 }
 
 function _tdHolNear() {
@@ -406,8 +449,8 @@ function _tdHolYmd(d) {
   return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (dd < 10 ? '0' + dd : dd);
 }
 
-// Each holiday's days → the Mondays of their weeks → one getCalendarWeek read per week, then the window.
-function _tdHolLoad(near, day) {
+// Each holiday's days → the Mondays of their weeks → one getCalendarWeek read per week → cb(items).
+function _tdHolLoad(near, cb) {
   var url = getScriptUrl(), weeks = {};
   near.forEach(function (e) {
     if (_tdHolPersonal(e)) return;
@@ -417,15 +460,13 @@ function _tdHolLoad(near, day) {
     }
   });
   function done(events) {
-    if (_tdYmd() !== day) return;
-    _tdHolOpen(near.map(function (e) {
+    cb(near.map(function (e) {
       if (_tdHolPersonal(e)) return { e: e, lessons: [] };
       if (!events) return { e: e, lessons: null };
       var from = _tdHolYmd(e.d), to = _tdHolYmd(e.last);
       return { e: e, lessons: events.filter(function (ev) { return ev.date >= from && ev.date <= to && isReal(ev.title); })
                                      .sort(function (a, b) { return a.startMs - b.startMs; }) };
     }));
-    try { localStorage.setItem('tdHolShown', day); } catch (e) {}
   }
   if (!url) { done(null); return; }
   Promise.all(Object.keys(weeks).map(function (mon) {
@@ -434,54 +475,99 @@ function _tdHolLoad(near, day) {
   })).then(function (lists) { done([].concat.apply([], lists)); }).catch(function () { done(null); });
 }
 
-function _tdHolOpen(items) {
+// The Today pop-up: COMING UP, NEXT WEEK, HOLIDAYS (user, 2026-12-10; holidays only before).
+// hol = [{ e, lessons }], mine = your events or null (unread), az = Analyze result or null.
+function _tdHolOpen(items, mine, az) {
   var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   function md(d) { return MONTHS[d.getMonth()] + ' ' + d.getDate(); }
   function hm(min) { var h = Math.floor(min / 60), m = min % 60; return ((h % 12) || 12) + ':' + (m < 10 ? '0' + m : m) + ' ' + (h >= 12 ? 'PM' : 'AM'); }
-  // Per holiday: a calendar page with its date (OCT over 31), "Halloween coming up in 7 days", a run of days
-  // under it (Nov 23–27), then that day's lessons (user, 2026-10-24; the date was a line of text before).
-  var html = items.map(function (x, n) {
-    var e = x.e, multi = e.last > e.d;
-    var away = Math.round((e.d - today) / 86400000);
-    var name = (e.g && e.g.tag === 'Derin' ? 'Derin has ' : '') + '<span class="td-hol-n">' + e.i.n + '</span>';   // the holiday's name in caps (user, 2026-11-08)   // "Derin has Thanksgiving Break coming up…" (user, 2026-11-08)
-    var line = away <= 0 ? name + ' is today' : name + ' coming up ' + (away === 1 ? 'tomorrow' : 'in ' + away + ' days');
-    // the date in caps at the start: "(NOV 23–27) Derin has…" (user, 2026-11-10)
-    line = '<span class="td-hol-n td-hol-date">' + md(e.d) + (multi ? '–' + (e.last.getMonth() === e.d.getMonth() ? e.last.getDate() : md(e.last)) : '') + '</span><br>' + line;   // no brackets (user, 2026-11-10)   // the text on the next line (user, 2026-11-10)   // the date in the text only; the calendar icon is today's now (user, 2026-11-10)   // the days on the same line (user, 2026-11-08; was its own line under it)
-    var lessons = x.lessons === null ? '<div class="td-hol-l">Could not read the calendar</div>'
-      : x.lessons.map(function (ev) {
-          var d = new Date(ev.startMs);
-          return '<div class="td-hol-l">' + (multi ? HOL_DAYS[d.getDay()] + ' ' : '') + hm(ev.startMin) + '  ' + inqEsc(ev.title) + '</div>';
+  function ymdD(s) { return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); }
+  function awayTxt(d) { var a = Math.round((d - today) / 86400000); return a <= 0 ? 'today' : a === 1 ? 'tomorrow' : 'in ' + a + ' days'; }
+  function dayLbl(d) { return HOL_DAYS[d.getDay()] + ' ' + md(d); }   // "Tue Dec 15"
+  function sec(t, sub, body) { return "<div class='td-day-sec'><div class='td-day-h'>" + t + (sub ? "<span> · " + sub + "</span>" : "") + "</div>" + body + "</div>"; }
+  var html = '';
+
+  // 1. COMING UP: your own calendars. A title "Dentist - place · phone · 48h notice…" splits into lines,
+  // the cancel / notice part in amber (user, 2026-12-10).
+  var CAL = { doctors: 'Doctors', personal: 'Personal', gigs: 'Gigs' };
+  if (mine === null || mine.length) {
+    html += sec('Coming up', 'your calendars, next ' + TD_MINE_DAYS + ' days', mine === null ? "<div class='td-hol-l'>Could not read your calendars</div>" :
+      mine.map(function (e) {
+        var d = ymdD(e.date), t = String(e.title || '(no title)'), k = t.indexOf(' - ');
+        var head = k > 0 ? t.slice(0, k) : t, rest = k > 0 ? t.slice(k + 3).split(' · ') : [];
+        return "<div class='td-day-row'><b>" + dayLbl(d) + "</b><span><span class='td-day-tag'>" + (CAL[e.calType] || e.calType) + "</span>" +
+          "<em>" + inqEsc(head) + "</em> – <i>" + (e.allDay ? 'all day' : hm(e.startMin)) + "</i>" +
+          rest.map(function (p) { return "<span class='td-day-sub" + (/notice|cancel|resched/i.test(p) ? " td-day-warn" : "") + "'>" + inqEsc(p) + "</span>"; }).join('') +
+          "</span><i>" + awayTxt(d) + "</i></div>";
+      }).join(''));
+  }
+
+  // 2. NEXT WEEK: the Analyze warnings not marked Known; Known here marks it in Analyze too.
+  if (az) {
+    var mon = _calMonday(1), sun = _calAddDays(mon, 6), body;
+    if (az.error) body = "<div class='td-hol-l'>" + inqEsc(az.error) + "</div>";
+    else {
+      var open = _tdAzOpenItems(az);
+      body = !open.length ? "<div class='td-hol-l'>All clear for next week</div>" :
+        CAL_AZ_RULES.map(function (r) {
+          var rows = open.filter(function (it) { return it.rule === r[0]; });
+          if (!rows.length) return '';
+          return "<div class='td-day-rule'>" + r[1] + "</div>" + rows.map(function (it) {
+            return "<div class='td-day-row'><b>" + dayLbl(ymdD(it.date)) + "</b><span>" + it.text + "</span>" +
+              "<button class='link-btn td-day-known' data-id='" + inqEsc(it.id) + "' data-tip='Instant.\nHides this warning: you know about it.'>Known</button></div>";
+          }).join('');
         }).join('');
-    return '<div class="td-hol-one">' +
-      '<div class="td-hol-line">' + line + '</div>' +   // no 1, 2 numbers (user, 2026-11-10)
-      lessons + '<button class="link-btn td-hol-mute" data-n="' + n + '">Don\'t warn anymore</button></div>';   // one per alert (user, 2026-11-08)
-  }).join('');
-  // One calendar icon at the top, TODAY's date (it reads as "today" right after the Today tab's own); the
-  // holidays' dates go in their lines only (user, 2026-11-10; each holiday had its own icon before).
-  // no date icon (user, 2026-11-24): the header is one line, TODAY · Nov 17, like the portal's warning headers
-  // A plain pop-up (the portal's alert box): no title, icon or colour; ✕, Escape or a click outside closes it
-  // until tomorrow; the button silences these holidays for good (user, 2026-10-24).
-  // "Today is Oct 27" centred on the ✕'s line (user, 2026-10-27; there was no title before)
-  // Each alert has its own "Don't warn about it again" (user, 2026-11-08; was one button for all at the bottom):
-  // it silences just that holiday and takes it out; the last one out closes the pop-up.
-  rpmAlert({ title: 'Today', message: ' ', confirmLabel: 'OK', className: 'td-hol-dlg' });   // TODAY · Nov 17: red word, grey date (user, 2026-11-24)
+      body += "<div class='td-day-foot'><button class='link-btn td-day-open'>Open Next week</button></div>";
+    }
+    html += sec('Next week', md(mon) + ' – ' + md(sun), body);
+  }
+
+  // 3. HOLIDAYS: per holiday its date in red caps, "Halloween coming up in 7 days", that day's lessons, and
+  // "Don't warn anymore" (silences that holiday for this date).
+  if (items.length) {
+    html += sec('Holidays', 'next ' + TD_HOL_DAYS + ' days', items.map(function (x, n) {
+      var e = x.e, multi = e.last > e.d;
+      var away = Math.round((e.d - today) / 86400000);
+      var name = (e.g && e.g.tag === 'Derin' ? 'Derin has ' : '') + '<span class="td-hol-n">' + e.i.n + '</span>';   // "Derin has Thanksgiving Break coming up…" (user, 2026-11-08)
+      var line = away <= 0 ? name + ' is today' : name + ' coming up ' + (away === 1 ? 'tomorrow' : 'in ' + away + ' days');
+      line = '<span class="td-hol-n td-hol-date">' + md(e.d) + (multi ? '–' + (e.last.getMonth() === e.d.getMonth() ? e.last.getDate() : md(e.last)) : '') + '</span><br>' + line;   // NOV 23–27 in red, the text under it (user, 2026-11-10)
+      var lessons = x.lessons === null ? '<div class="td-hol-l">Could not read the calendar</div>'
+        : x.lessons.map(function (ev) {
+            var d = new Date(ev.startMs);
+            return '<div class="td-hol-l">' + (multi ? HOL_DAYS[d.getDay()] + ' ' : '') + hm(ev.startMin) + '  ' + inqEsc(ev.title) + '</div>';
+          }).join('');
+      return '<div class="td-hol-one"><div class="td-hol-line">' + line + '</div>' +
+        lessons + '<button class="link-btn td-hol-mute" data-n="' + n + '">Don\'t warn anymore</button></div>';
+    }).join(''));
+  }
+
+  // The portal's alert box; ✕, Escape or a click outside closes it until tomorrow. Header TODAY · Dec 10.
+  rpmAlert({ title: 'Today', message: ' ', confirmLabel: 'OK', className: 'td-hol-dlg' });
   var box = document.querySelector('.rpm-dlg.td-hol-dlg');
   if (!box) return;
-  box.querySelector('.rpm-dlg-msg').innerHTML = html;   // the alert only takes text; the calendar pages go in after
+  box.querySelector('.rpm-dlg-msg').innerHTML = html;   // the alert only takes text; the sections go in after
   var ttl = box.querySelector('.rpm-dlg-title');
-  if (ttl) ttl.innerHTML = 'Today<span class="td-hol-ttl-d"> · ' + MONTHS[today.getMonth()] + ' ' + today.getDate() + '</span>';
-  // Every alert section as tall as the tallest, its button at the bottom (user, 2026-11-10)
-  var ones = box.querySelectorAll('.td-hol-one'), tall = 0;
-  ones.forEach(function (o) { tall = Math.max(tall, o.getBoundingClientRect().height - (parseFloat(getComputedStyle(o).paddingTop) || 0)); });
-  ones.forEach(function (o) { o.style.minHeight = (tall + (parseFloat(getComputedStyle(o).paddingTop) || 0)) + 'px'; });
+  if (ttl) ttl.innerHTML = 'Today<span class="td-hol-ttl-d"> · ' + md(today) + '</span>';
   var btn = box.querySelector('.rpm-dlg-btn');
   if (btn) btn.blur();   // the bottom button is hidden (CSS); unfocused so a stray Enter doesn't press it
+  function gone(row) {   // a row out; an empty section goes; nothing left closes the pop-up
+    var s = row.closest('.td-day-sec');
+    row.remove();
+    if (s && !s.querySelector('.td-day-row, .td-hol-one, .td-hol-l')) s.remove();
+    if (!box.querySelector('.td-day-sec')) { var x = box.querySelector('.rpm-dlg-x'); if (x) x.click(); }
+  }
   box.querySelectorAll('.td-hol-mute').forEach(function (b) {
+    b.onclick = function () { _tdHolMute([items[+b.dataset.n].e]); gone(b.closest('.td-hol-one')); };
+  });
+  box.querySelectorAll('.td-day-known').forEach(function (b) {
     b.onclick = function () {
-      _tdHolMute([items[+b.dataset.n].e]);
-      b.closest('.td-hol-one').remove();
-      if (!box.querySelector('.td-hol-one')) { var x = box.querySelector('.rpm-dlg-x'); if (x) x.click(); }
+      _calAzSetKnown(b.dataset.id, true);
+      var row = b.closest('.td-day-row'), rule = row.previousElementSibling;
+      var last = rule && rule.classList.contains('td-day-rule') && (!row.nextElementSibling || !row.nextElementSibling.classList.contains('td-day-row'));
+      if (last) rule.remove();   // its rule heading goes with its last row
+      gone(row);
     };
   });
+  var o = box.querySelector('.td-day-open');
+  if (o) o.onclick = function () { var x = box.querySelector('.rpm-dlg-x'); if (x) x.click(); _calAnalyze(); };
 }
-

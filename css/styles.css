@@ -6998,6 +6998,24 @@ html body #calAzWin .cal-az-row > span, html body #calAzWin .cal-az-row > span *
 .td-hol-dlg .td-hol-line { padding-left: 18px; }
 .td-hol-dlg .td-hol-line .td-hol-date { display: inline-block; margin: 0 0 8px -18px !important; color: var(--muted) !important; font-family: "DM Mono", monospace !important; font-size: 12px !important; letter-spacing: 2px !important; text-transform: uppercase !important; text-shadow: none !important; }
 .td-hol-dlg .td-hol-mute { margin: 12px 0 0 0 !important; }
+/* TODAY pop-up in three sections (user, 2026-12-10): COMING UP (your calendars), NEXT WEEK (Analyze), HOLIDAYS.
+   Section heads Bebas grey, a divider edge to edge between sections; rows = red day · text · right side. */
+.rpm-dlg.td-hol-dlg .rpm-dlg-msg { max-height: 72vh; overflow-y: auto; overflow-x: hidden; }
+.td-hol-dlg .td-day-sec { margin: 0 -24px; padding: 22px 24px 24px; border-top: 1px solid rgba(255,255,255,0.08); }
+.td-hol-dlg .td-day-sec:first-child { border-top: 0; padding-top: 6px; }
+.td-hol-dlg .td-day-h { font-family: "Bebas Neue", sans-serif; font-size: 15px; letter-spacing: 2px; color: var(--muted); margin-bottom: 14px; text-shadow: 0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07); }
+.td-hol-dlg .td-day-h span { color: var(--t-faint); }
+.td-hol-dlg .td-day-row { display: grid; grid-template-columns: 92px 1fr auto; gap: 12px; align-items: baseline; padding: 7px 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; letter-spacing: .2px; }
+.td-hol-dlg .td-day-row + .td-day-row { border-top: 1px solid rgba(255,255,255,0.04); }
+.td-hol-dlg .td-day-row > b { font-family: "Bebas Neue", sans-serif; font-weight: normal; font-size: 16px; letter-spacing: 1.5px; color: var(--accent); }
+.td-hol-dlg .td-day-row em { font-style: normal; color: var(--text); }
+.td-hol-dlg .td-day-row i { font-style: normal; color: var(--t-faint); }
+.td-hol-dlg .td-day-row .td-day-sub { display: block; margin-top: 3px; font-size: 11px; color: var(--t-faint); }
+.td-hol-dlg .td-day-row .td-day-sub.td-day-warn { color: oklch(0.7 0.13 75); }   /* 48h notice / cancel rule in amber */
+.td-hol-dlg .td-day-tag { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+.td-hol-dlg .td-day-rule { font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin: 12px 0 2px; }
+.td-hol-dlg .td-day-rule:first-of-type { margin-top: 0; }
+.td-hol-dlg .td-day-foot { margin-top: 14px; }
 /* Home cab a fixed square (user, 2026-11-24: on an empty week the speakers spilled up over the rack; "this box is fixed always square"). */
 html body #tab-home.tab-panel.active { aspect-ratio: 1 !important; min-height: 0 !important; height: auto !important; overflow: hidden; }   /* always a square (user, 2026-11-24) */
 #tab-home > #todayBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }   /* a long week scrolls inside the square */
