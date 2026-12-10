@@ -525,8 +525,12 @@ function commsPaneSend() {
   if (!d || !box) return;
   var body = box.value.trim(), pic = commsPaneImage;
   if (!body && !pic) { box.focus(); return; }
+  commsGuardRepeat(d, body, function () { commsPaneSendNow(d, box, btn, body, pic); });
+}
+
+function commsPaneSendNow(d, box, btn, body, pic) {
   if (commsOnDraft) { commsComposing = false; commsOnDraft = false; commsDraftTo = null; commsDraftText = ""; }   // sent: the draft row goes
-  var to = d.fromNumber, key = commsKey(to);
+  var to = d.fromNumber, key = commsKey(to), sentAt = Date.now();
   var msg = { row: 0, timestamp: new Date().toISOString(), source: "out", fromNumber: to,
     audioUrl: pic ? (pic.pdf ? "file|" + pic.name + "|" : pic.dataUrl) : "",
     fromName: d.fromName || "", student: d.student || "", body: body, responded: true, _pending: true };
@@ -538,27 +542,115 @@ function commsPaneSend() {
   var req = pic
     ? fetch(getScriptUrl(), { method: "post", body: JSON.stringify({ action: pic.pdf ? "sendCommsFile" : "sendCommsImage", to: to, body: body, filename: pic.name, mime: pic.mime, dataB64: pic.b64 }) })
     : fetch(getScriptUrl() + "?action=sendCommsReply&to=" + encodeURIComponent(to) + "&body=" + encodeURIComponent(body));
-  req.then(function (r) { return r.json(); })
+  commsSendResult(req, to, body, sentAt, !!pic)
     .then(function (res) {
-      if (!res.success) throw new Error(res.message || "Something went wrong.");
-      delete msg._pending;
-      msg.status = "sent";
-      if (res.image) msg.audioUrl = res.image;
-      if (res.file) msg.audioUrl = res.file;
+      if (res.checked) commsDropLocal(msg);   // the real row came back with the fresh inbox
+      else {
+        delete msg._pending;
+        msg.status = "sent";
+        if (res.image) msg.audioUrl = res.image;
+        if (res.file) msg.audioUrl = res.file;
+      }
       commsMessages.forEach(function (m) { if (commsKey(m.fromNumber) === key) m.responded = true; });
       commsPaneDetail = Object.assign({}, d, { blank: false });
     })
     .catch(function (err) {
-      commsMessages.splice(commsMessages.indexOf(msg), 1);
+      commsDropLocal(msg);
       if (!box.value) box.value = body;   // nothing typed is lost
       if (pic && !commsPaneImage) { commsPaneImage = pic; commsPaintChip(); }
-      rpmAlert({ title: "Not sent", message: err && err.message && err.message !== "Failed to fetch" ? err.message : "Couldn't reach the server." });
+      commsSendFailed(err);
     })
     .then(function () {
       if (btn) btn.disabled = false;
       renderCommsInbox();
       commsPaintPane(true);
     });
+}
+
+// A send Google never answered may still have gone out (user, 2026-12-09:
+// Gail got the same text twice: Google ran the 8:10 send but the answer got
+// lost, the portal said "Not sent", and it went again at 8:41). Before calling
+// it a failure, read the inbox again and look for that text:
+//   there → it went, carry on as a normal send
+//   not there → "Not sent", text back in the box
+//   can't tell (that read got no answer either) → "Maybe sent", text back in the box
+// A refusal from the server itself ("Something went wrong") is a real "Not sent".
+function commsSendResult(req, to, body, sentAt, isPic) {
+  return req.then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (!res.success) { var e = new Error(res.message || "Something went wrong."); e.refused = true; throw e; }
+      return res;
+    })
+    .catch(function (err) {
+      if (err && err.refused) throw err;
+      return commsCheckSent(to, body, sentAt, isPic).then(function (found) {
+        if (found) return { success: true, checked: true };
+        var e = new Error("Not sent"); e.maybe = found === null; throw e;
+      });
+    });
+}
+
+// true = my text is in the sheet, false = it isn't, null = couldn't read.
+// When found, commsMessages is the fresh inbox (with the real row in it).
+function commsCheckSent(to, body, sentAt, isPic) {
+  var key = commsKey(to);
+  return fetch(getScriptUrl() + "?action=getCommsInbox")
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.success) return null;
+      var hit = (data.messages || []).some(function (m) {
+        return m.source === "out" && commsKey(m.fromNumber) === key &&
+          String(m.body || "").trim() === body && (!isPic || m.audioUrl) &&
+          new Date(m.timestamp).getTime() >= sentAt - 120000;   // 2 min of slack for clocks
+      });
+      if (hit) {
+        commsMessages = data.messages.filter(function (m) { return m.timestamp && !isNaN(new Date(m.timestamp).getTime()); });
+        commsStudents = data.students || commsStudents;
+        commsArchived = data.archived || commsArchived;
+      }
+      return hit;
+    })
+    .catch(function () { return null; });
+}
+
+function commsDropLocal(msg) {
+  var i = commsMessages.indexOf(msg);
+  if (i >= 0) commsMessages.splice(i, 1);
+}
+
+function commsSendFailed(err) {
+  if (err && err.maybe) {
+    rpmAlert({ title: "Maybe sent", message: "Google didn't answer, so the portal can't tell if this text went out.\n\n" +
+      "It's back in the box. Check the thread in a minute before you send it again." });
+    setTimeout(loadCommsInbox, 30000);   // the thread shows it if it did go
+    return;
+  }
+  rpmAlert({ title: "Not sent", message: err && err.refused ? err.message
+    : "Google didn't answer, and the text isn't in the thread. It's back in the box." });
+}
+
+// Same text to the same person within 24 hours = ask first (user, 2026-12-09):
+// the Warning! box, like Archive's. Pictures with no words skip this.
+function commsGuardRepeat(detail, body, go) {
+  if (!body) return go();
+  var key = commsKey(detail.fromNumber), now = Date.now();
+  var prev = commsMessages.filter(function (m) {
+    return m.source === "out" && !m._pending && commsKey(m.fromNumber) === key &&
+      String(m.body || "").trim() === body && now - new Date(m.timestamp).getTime() < 86400000;
+  }).sort(function (a, b) { return new Date(b.timestamp) - new Date(a.timestamp); })[0];
+  if (!prev) return go();
+  var d = new Date(prev.timestamp), when = d.toDateString() === new Date().toDateString()
+    ? "today at " + commsFormatTimeFull(d).split(" at ")[1] : commsFormatTimeFull(d);
+  var name = String(detail.student || detail.fromName || commsFormatPhone(detail.fromNumber)).split(" ")[0];
+  rpmConfirm({
+    title: "Warning!",
+    subtitle: "Upon activation",
+    message: "→ This exact text goes to " + name + " again.\n\n→ You already sent it " + when + ".",
+    confirmLabel: "Send again",
+    icon: WARN_ICON,
+    danger: true,
+    className: "tv-golive-dlg"
+  }).then(function (ok) { if (ok) go(); });
 }
 
 function commsPaneMark() {
@@ -1378,23 +1470,24 @@ function commsAnnMenu(e) {
 function commsSendTo(detail, box, btn, busyEl, done) {
   var body = box.value.trim();
   if (!body) { box.focus(); return; }
-  var to = detail.fromNumber, key = commsKey(to);
-  rpmBusy(busyEl, btn, true, "Sending");
-  fetch(getScriptUrl() + "?action=sendCommsReply&to=" + encodeURIComponent(to) + "&body=" + encodeURIComponent(body))
-    .then(function (r) { return r.json(); })
-    .then(function (res) {
-      rpmBusy(busyEl, btn, false);
-      if (!res.success) { rpmAlert({ title: "Not sent", message: res.message || "Something went wrong." }); return; }
-      commsMessages.push({ row: 0, timestamp: new Date().toISOString(), source: "out", fromNumber: to,
-        fromName: detail.fromName || "", student: detail.student || "", body: body, responded: true });
-      commsMessages.forEach(function (m) { if (commsKey(m.fromNumber) === key) m.responded = true; });
-      box.value = "";
-      done();
-    })
-    .catch(function () {
-      rpmBusy(busyEl, btn, false);
-      rpmAlert({ title: "Not sent", message: "Couldn't reach the server." });
-    });
+  commsGuardRepeat(detail, body, function () {
+    var to = detail.fromNumber, key = commsKey(to), sentAt = Date.now();
+    rpmBusy(busyEl, btn, true, "Sending");
+    commsSendResult(fetch(getScriptUrl() + "?action=sendCommsReply&to=" + encodeURIComponent(to) + "&body=" + encodeURIComponent(body)),
+      to, body, sentAt, false)
+      .then(function (res) {
+        rpmBusy(busyEl, btn, false);
+        if (!res.checked) commsMessages.push({ row: 0, timestamp: new Date().toISOString(), source: "out", fromNumber: to,
+          fromName: detail.fromName || "", student: detail.student || "", body: body, responded: true });
+        commsMessages.forEach(function (m) { if (commsKey(m.fromNumber) === key) m.responded = true; });
+        box.value = "";
+        done();
+      })
+      .catch(function (err) {
+        rpmBusy(busyEl, btn, false);
+        commsSendFailed(err);
+      });
+  });
 }
 
 function commsSendReply() {
