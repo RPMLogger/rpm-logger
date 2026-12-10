@@ -48,22 +48,76 @@ function emShow(key) {
   var s = EM_SECTIONS.filter(function (x) { return x.key === key; })[0];
   if (!Array.isArray(_emData[key])) _emData[key] = null;
   _emRender();
-  var url = getScriptUrl();
-  if (!url) return;
-  // Intake: their emails from the First Contact threads (tabs/intake-comms.js).
-  (key === "intake" ? icFetchEmails().then(function (rows) { return { success: true, emails: rows }; })
-    : fetch(url + "?action=getEmails&section=" + key).then(function (r) { return r.json(); }))
-    .then(function (data) {
-      if (!data || !data.success) throw new Error((data && data.message) || "No answer");
-      var rows = data.emails || [];
-      if (key === "students")   // the 7 newest only (the backend sends just that; this keeps it so either way)
-        rows = rows.sort(function (a, b) { return b.ts - a.ts; }).slice(0, 7);
+  if (!getScriptUrl()) return;
+  _emFetch(key)
+    .then(function (rows) {
       _emData[key] = rows;
       _emRender();
       _emReopenLast(key);
     })
     .catch(function (err) { _emData[key] = { err: err.message }; _emRender(); });
 }
+
+// One mailbox's rows from Google.
+function _emFetch(key) {
+  var url = getScriptUrl();
+  // Intake: their emails from the First Contact threads (tabs/intake-comms.js).
+  return (key === "intake" ? icFetchEmails().then(function (rows) { return { success: true, emails: rows }; })
+    : fetch(url + "?action=getEmails&section=" + key).then(function (r) { return r.json(); }))
+    .then(function (data) {
+      if (!data || !data.success) throw new Error((data && data.message) || "No answer");
+      var rows = data.emails || [];
+      if (key === "students")   // the 7 newest only (the backend sends just that; this keeps it so either way)
+        rows = rows.sort(function (a, b) { return b.ts - a.ts; }).slice(0, 7);
+      return rows;
+    });
+}
+
+// New mail shows up by itself (user, 2026-12-10: "when a new email comes … it
+// does not refresh"; "like an email app … you would see the email pop up, the texts"). Every 30 seconds (as Comms) while the Emails page is on screen, the
+// mailbox is fetched again without "Loading": the list redraws, and the open
+// conversation redraws only when something came in (a new email or a reaction),
+// at the bottom like Comms. A new email in the conversation you're looking at
+// counts as read. What you're typing in the reply box stays.
+var EM_POLL_MS = 30 * 1000;   // the same as texts in Comms
+var _emPolling = false;
+function _emOnTab() {
+  var t = document.getElementById("tab-emails");
+  return !!(t && t.classList.contains("active"));
+}
+function _emQuietRefresh() {
+  var key = _emKey;
+  if (_emPolling || document.hidden || !_emOnTab() || !getScriptUrl() || !Array.isArray(_emData[key])) return;
+  var sb = document.getElementById("emSendBtn");
+  if (sb && sb.disabled) return;   // a reply is going out: wait for the next round
+  _emPolling = true;
+  _emFetch(key)
+    .then(function (rows) {
+      _emPolling = false;
+      if (_emKey !== key) return;   // switched mailbox meanwhile
+      _emData[key] = rows;
+      var cur = _emCur;
+      if (cur && cur.key === key) {
+        var fresh = rows.filter(function (r) { return r.id === cur.e.id; })[0];
+        if (fresh) {
+          var was = cur.e, changed = fresh.msgs && (!was.msgs || fresh.msgs.length !== was.msgs.length ||
+            fresh.msgs.some(function (m, i) { return m.reaction !== (was.msgs[i] || {}).reaction; }));
+          var conv = document.getElementById("emConv"), atBottom = !conv || conv.scrollHeight - conv.scrollTop - conv.clientHeight < 40;
+          cur.e = fresh;
+          if (changed) {
+            _emPane(cur);
+            _emShowConv(key, fresh);
+            if (!atBottom) { var c2 = document.getElementById("emConv"); if (c2) c2.scrollTop = conv ? conv.scrollTop : 0; }
+            if (_emHot(fresh)) _emMarkRead(key, fresh);
+          }
+        }
+      }
+      _emRender();
+      fetchEmailsUnread();
+    })
+    .catch(function () { _emPolling = false; });   // quiet: the next round tries again
+}
+setInterval(_emQuietRefresh, EM_POLL_MS);
 
 function _emRender() {
   var list = document.getElementById("emList");
