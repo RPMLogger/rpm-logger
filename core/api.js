@@ -246,7 +246,7 @@ function uploadFilesToDropbox(folderName, fileList, opts) {
       dbxLocalState().then(function (s) {   // linked but Chrome wants a click: say where, once a visit
         if (s !== "ask" || window._dbxAskToasted || typeof rpmToast !== "function") return;
         window._dbxAskToasted = true;
-        rpmToast("half", "Uploading the slow way", "Chrome needs one click to allow your Mac's Dropbox folder: Dropbox tab, Allow Mac folder.");
+        rpmToast("half", "Uploading the slow way", "Chrome needs one click to allow your Mac's Dropbox folder: Allow Mac folder, in the Files box or the Dropbox tab.");
       });
       return;
     }

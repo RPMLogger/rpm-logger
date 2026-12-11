@@ -1014,6 +1014,15 @@ function _logHwRender() {
   else if (!hw.files.length) list.innerHTML = dim + (hw.noFolder ? "No Dropbox folder named " + inqEsc(hw.name) : "⬆ Drag files or folders or browse") + "</span>";
   else list.innerHTML = _dbDetailsFilesHtml({ items: hw.files, xFn: window._imDocked && !hw.locked ? "_logHwFileDel" : "", xDir: lessonFolderName(hw.date) }) + "<div class='lh-drop-more'><span class='link-btn'>⬆ Drop more here</span></div>";
   if (shotsOn && !hw.files.length && !hw.upMsg && !hw.noDbx && !hw.error) list.innerHTML = "";   // the screenshots instead of "Drag files…"
+  // Fast save off (user, 2026-12-10): Chrome forgot the Mac's Dropbox folder, so uploads
+  // go the slow way through Google. Said right in the zone with the one click that fixes it.
+  var mac = window._dbxMacState;
+  if ((mac === "ask" || mac === "off") && !hw.noDbx && !hw.error && !hw.locked)
+    list.insertAdjacentHTML("beforeend", "<div class='lh-mac-line' style='margin-top:12px;text-align:center'>" +
+      "<button type='button' class='link-btn amber lh-mac-btn' style='font-size:10px' onclick='event.stopPropagation();_logHwAllowMac()' data-tip='" +
+      inqEsc(_LOG_MAC_TIPS[mac]) + "' data-tip-left data-tip-wrap>" + (mac === "ask" ? "Allow Mac folder" : "Link Mac folder") + "</button>" +
+      "<div style='margin-top:6px;color:var(--muted);font-size:10px'>Uploads go the slow way till you do</div></div>");
+  dbxLocalState().then(function(s) { if (s !== window._dbxMacState) { window._dbxMacState = s; if (logHw === hw) _logHwRender(); } });
   list.classList.toggle("lh-empty", !hw.error && !hw.files.length && !hw.upMsg && !shotsOn);
   list.style.opacity = !hw.filesOn && hw.choice && hw.files.length ? ".4" : "";   // the files aren't this lesson's
   var n = hw.files.length;
@@ -1055,6 +1064,31 @@ function _logHwRender() {
   var ni = typing && document.getElementById("logHwShotsName");
   if (ni) { ni.focus(); try { ni.setSelectionRange(typing[0], typing[1]); } catch (e) {} }
   if (window._imDocked && typeof _imStepsRender === "function") _imStepsRender();
+}
+
+// Allow Mac folder in the drop zone (2026-12-10). "ask": Chrome's one-click allow
+// (pick "Allow on every visit" so it sticks). "off": pick the Dropbox folder; a pick
+// without this student's folder in it is undone, like the Dropbox tab's.
+var _LOG_MAC_TIPS = {
+  ask: "Instant.\nChrome forgot your Mac's Dropbox folder.\nPick \"Allow on every visit\" so it never asks again.\nUntil then uploads go the slow way, one by one through Google.",
+  off: "One time.\nPick your Dropbox folder on this Mac.\nUploads then save straight into it, like dragging in Finder."
+};
+function _logHwAllowMac() {
+  var hw = logHw, was = window._dbxMacState;
+  if (!hw) return;
+  dbxLinkLocal(was === "off").then(function(s) {
+    if (s !== "on" || was !== "off") return s;
+    return dbxLocalStudentDir(hw.name).then(function(dir) {
+      if (dir) return s;
+      return _dbxIdb("readwrite", function(st) { return st.delete("dropboxRoot"); }).then(function() {
+        if (typeof rpmToast === "function") rpmToast("fail", "Unsuccessful", "That folder has no " + hw.name + " folder in it. Pick the Dropbox folder itself.");
+        return "off";
+      });
+    });
+  }).catch(function() { return was; }).then(function(s) {
+    window._dbxMacState = s;
+    if (logHw === hw) _logHwRender();
+  });
 }
 
 // Open (2026-10-11): today's HW folder (where uploads go, lessonFolderName)
