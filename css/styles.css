@@ -1148,11 +1148,6 @@ input[type="checkbox"]:checked {
    to be. Scoped to the tab panel, so its modals (appended to body) keep theirs. */
 /* (the 70% --warn/--accent2 override is gone: the matched amber everywhere (user, 2026-10-27: colours matched to the red in OKLCH)) */
 
-.fc-new { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
-          color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
-.fc-mark-read { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
-          background: none; border: none; padding: 2px 4px; margin-left: 10px; color: var(--t-faint); cursor: pointer; }   /* quiet, beside the flag (user, 2026-10-31) */
-.fc-mark-read:hover { color: var(--text); }
 /* Initiate: first email / text gone out (user, 2026-12-07). Plain words, no colour. */
 .fc-sent { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 1px; text-transform: uppercase;
            color: var(--muted); white-space: nowrap; }

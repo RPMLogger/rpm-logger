@@ -58,10 +58,6 @@ function _trLoadAccepted() {
       _trAcceptedCache = d.accepted || [];
       if (!d.accepted || !d.accepted.length) {
         box.innerHTML = '<div class="empty-state">None</div>';
-        // Nobody left in Initiate, so nobody can be waiting on a reply. The
-        // thread fetch below is skipped on this path, and the badge kept the
-        // count from before the last person moved to Trial.
-        _trSetInitiateBadge({});
         return;
       }
       box.innerHTML = d.accepted.map(_trAcceptedCard).join('');
@@ -82,7 +78,7 @@ function _trAcceptedCard(a) {
       '<div class="inq-drow"><span class="inq-chan">' + inqEsc(a.channel || "Gmail") + '</span>' +
         '<span class="fc-sent-row" id="fcsent-' + emailToId(a.email || "") + '"></span></div>' +
       '<div class="inq-name-line"><span class="inq-name">' + inqEsc(a.name || "\u2014") + '</span>' +
-        '<span class="fc-newmsg" id="fcnm-' + emailToId(a.email || "") + '"></span></div>' +
+'</div>' +
       '<div class="inq-fields">' + inqCardFieldsHtml(a) + '</div>' +
       '<div class="fc-thread" id="fcth-' + emailToId(a.email || "") + '"></div>' +
       '<div class="tr-offer" id="fcof-' + emailToId(a.email || "") + '"></div>' +
@@ -257,56 +253,9 @@ function _trPickSlot(date, time, p) {
   else _trStatus('Set to ' + date + ' at ' + time + '. Check it, then Book trial.', 'var(--accent2)');
 }
 
-// The new-message flag, on the card itself. This replaced the ACTIVE/WAITING
-// strip that used to sit above the cards: a list of first names at the top of
-// the tab said nothing the cards could not say, and it said it in a second
-// place that had to be read separately. What actually matters is the one thing
-// you cannot see from a closed card — they wrote back and you have not answered.
-// Shown only when the LAST message in the thread is theirs, so it clears itself
-// the moment you reply.
-//
-// Mark read (user, 2026-10-31) clears it for a message he is not going to
-// answer. It remembers WHICH message (its date, time and the thread length),
-// so the flag comes back on its own if they write again. Kept in this
-// browser's localStorage only.
-var _TR_READ_KEY = 'rpmMarkedRead';
-
-function _trReadMarks() {
-  try { return JSON.parse(localStorage.getItem(_TR_READ_KEY) || '{}') || {}; }
-  catch (e) { return {}; }
-}
-
-function _trLastMsgKey(t) {
-  var m = t && t.messages && t.messages[t.messages.length - 1];
-  return m ? (t.count + '|' + m.date + '|' + m.time) : '';
-}
-
-// Their turn AND not marked read: the one test the flag and the badge share.
-function _trNeedsReply(email, t) {
-  if (!t || !t.theirTurn) return false;
-  var mark = _trReadMarks()[(email || '').toLowerCase()];
-  return !mark || mark !== _trLastMsgKey(t);
-}
-
-function _trMarkRead(email) {
-  var t = _trThreadCache && _trThreadCache[email];
-  if (!t) return;
-  var marks = _trReadMarks();
-  marks[email.toLowerCase()] = _trLastMsgKey(t);
-  try { localStorage.setItem(_TR_READ_KEY, JSON.stringify(marks)); } catch (e) {}
-  _trPaintNewMsg(email, t);
-  _trSetInitiateBadge(_trThreadCache);
-}
-
-function _trPaintNewMsg(email, t) {
-  var el = document.getElementById('fcnm-' + emailToId(email || ''));
-  if (!el) return;
-  el.innerHTML = _trNeedsReply(email, t)
-    ? '<span class="fc-new">\u25cf New message</span>' +
-      '<button class="fc-mark-read" onclick="_trMarkRead(\'' + _trEsc(email) + '\')" ' +
-        'data-tip="Instant.\nClears the flag.\nNothing is sent.\nComes back if they write again." data-tip-wrap>Mark read</button>'
-    : '';
-}
+// The card's New message flag + Mark read, the Initiate nav badge and the rack's
+// Initiate / Trial L. lights are gone (user, 2026-12-11): replies to these people
+// are read in Intake Comms (Comms + Emails, intake mode) now.
 
 // Sent markers (user, 2026-12-07): once the first email / text has gone out,
 // the card's top row says so. Read from the same thread the card already
@@ -325,43 +274,6 @@ function _trPaintSent(email, t) {
   el.innerHTML = (em || tx) ? '<span class="fc-sent">Contacted</span>' : '';
 }
 
-// The Initiate nav badge: how many people are waiting on a reply FROM HIM.
-// Fetched once at portal load, so a reply is visible without opening the tab.
-// This is a load-time fetch, not polling; the same call also renders the tab,
-// so opening Initiate costs nothing extra.
-var _trThreadsPrimed = null;
-
-function _trSetInitiateBadge(threads) {
-  var el = document.getElementById('initNavBadge');
-  if (!el) return;
-  var n = 0;
-  Object.keys(threads || {}).forEach(function (em) {
-    var t = threads[em];
-    if (t && t.stage === 'initiate' && _trNeedsReply(em, t)) n++;
-  });
-  if (n > 0) { el.textContent = n; el.style.display = 'inline-block'; }
-  else       { el.style.display = 'none'; }
-  // Trial replies have no badge: the messages rack's TRIAL light reads this (user, 2026-11-14).
-  _trTrialReplies = Object.keys(threads || {}).filter(function (em) {
-    var t = threads[em];
-    return t && t.stage === 'trial' && _trNeedsReply(em, t);
-  }).length;
-}
-var _trTrialReplies = 0;
-
-function refreshInitiateBadge() {
-  var url = getScriptUrl();
-  if (!url) return;
-  fetch(url + '?action=getFirstContactThreads')
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (!d.success || !d.threads) return;
-      _trThreadsPrimed = d.threads;      // reused by the tab so it does not refetch
-      _trSetInitiateBadge(d.threads);
-    })
-    .catch(function () {});
-}
-
 function _trLoadThreads(onDone) {
   var url = getScriptUrl();
   if (!url) return;
@@ -371,12 +283,10 @@ function _trLoadThreads(onDone) {
       if (!d.success || !d.threads) return;
       _trThreadCache = d.threads;
       _trThreadsKnown = true;
-      _trSetInitiateBadge(d.threads);
       Object.keys(d.threads).forEach(function (email) {
         var box = document.getElementById('fcth-' + emailToId(email));
         if (!box) return;
         var t = d.threads[email];
-        _trPaintNewMsg(email, t);
         _trPaintSent(email, t);
         if (!t.messages || !t.messages.length) { box.innerHTML = ''; return; }
         var id = emailToId(email);
@@ -3178,7 +3088,7 @@ function _trThreadWinSend(threadId) {
         var o = document.getElementById('thOverlay');
         if (o && o.classList.contains('open')) _trThreadWin(id);   // after a send the window is the Thread (user, 2026-11-21)
       });
-      // From a Trial card, still repaint Initiate so its New message flag clears.
+      // From a Trial card, still repaint Initiate's threads.
       var trial = document.getElementById('tab-trial');
       if (trial && trial.classList.contains('active')) _trLoadThreads();
     })

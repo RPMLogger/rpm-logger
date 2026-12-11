@@ -4,7 +4,7 @@
 // Calendar's BIRTH. / DOCT. look). Lit = something waiting there; click = go there.
 //   TEXTS   Student (a student text not answered) · Others (unknown numbers + voicemails)
 //   EMAILS  Student · G Business
-//   INQ.    Inq (new form) · Initiate (a reply) · Trial (a reply)
+//   INQ.    Inq (new form). Initiate + Trial L. lights removed (user, 2026-12-11): their replies live in Intake Comms now
 // It reads only what the portal already has (comms inbox, email counts, badges, trial
 // threads); it fetches nothing. The LCD screen is not part of this yet.
 // Two tiers (user, 2026-11-14, rack photo): top = messages, bottom = problems (something broke):
@@ -16,9 +16,7 @@
 var MR_LIGHTS = [
   // Inq. first, Texts last (user, 2026-11-15)
   { grp: 'Intake', items: [
-    { k: 'inq', cap: 'Inquiries', tip: 'Opens Inquiries.\nLit while a new application came in.' },
-    { k: 'initiate', cap: 'Initiate', tip: 'Opens Initiate.\nLit while someone wrote back.' },
-    { k: 'trial', cap: 'Trial L.', tip: 'Opens Trial Lesson.\nLit while someone wrote back.' } ] },
+    { k: 'inq', cap: 'Inquiries', tip: 'Opens Inquiries.\nLit while a new application came in.' } ] },
   { grp: 'Emails', items: [
     { k: 'stu-email', cap: 'Student', tip: 'Opens Emails, Students.\nLit while a student email is new.' },
     { k: 'gbus', cap: 'G Business', tip: 'Opens Emails, G Business.\nLit while a G Business email is new.' } ] },
@@ -66,8 +64,6 @@ function _mrState() {
     'stu-email': !!(em && em.students > 0),
     'gbus': !!(em && em.gbusiness > 0),
     'inq': _mrBadgeOn('inqBadge'),
-    'initiate': _mrBadgeOn('initNavBadge'),
-    'trial': (typeof _trTrialReplies !== 'undefined' ? _trTrialReplies : 0) > 0,
     'payments': (typeof _payUnmatched !== 'undefined' ? _payUnmatched : 0) > 0 || _mrOwes3(),
     'financial': _mrBadgeOn('finNavBadge'),
     'logs': _mrSync(),
