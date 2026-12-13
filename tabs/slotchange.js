@@ -269,7 +269,7 @@ function _slcTpPick(v) {
 // Confirm: straight to the Warning! box (Terminate's and the Travel Plan's,
 // user 2026-10-29: no window in between), then the change for real: mute,
 // new series, old one ended, the check. The weeks reload from Google
-// Calendar; a window shows what was done (the email went on its own).
+// Calendar when something failed (✓ / ✗ window); all done closes by itself.
 function _slcConfirmAsk() {
   var w = _slc.warn, btn = document.getElementById('slcConfirmBtn');
   if (!_slcNew() || !w) return;
@@ -332,13 +332,29 @@ function _slcConfirm() {
         if (_slc.data.muted.indexOf(_slc.name) === -1) _slc.data.muted.push(_slc.name);
       }
       _slcReset(4);
+      if (d.ok && !d.checkError) { _slcDoneClose(panel, one ? 'Booked' : 'Slot changed'); return; }
       _slcLoadLessons();   // the weeks as Google Calendar has them now: the check you can see
       _slcOpenDone();
     })
     .catch(function() { rpmBusy(panel, btn, false); if (btn) { btn.disabled = false; btn.textContent = 'Confirm'; } rpmFail('slcConfirmMsg', 'Connection failed', 'left'); });
 }
 
-// After the change: a window with what was done (✓ / ✗).
+// Everything worked: "Booked ✓" / "Slot changed ✓" for a moment, then the
+// window closes by itself, like Skip and Reschedule (user, 2026-12-13;
+// import.js _imRsDone). Anything ✗ stays open with the window below instead.
+function _slcDoneClose(panel, what) {
+  var w = panel && panel.closest('#slcModal');
+  if (!w) return;
+  panel.classList.add('im-done');
+  var msg = document.createElement('div');
+  msg.className = 'im-done-msg';
+  msg.textContent = what + ' ✓';
+  msg.style.top = panel.scrollTop + 'px'; msg.style.bottom = -panel.scrollTop + 'px';   // in view when scrolled down to Confirm
+  panel.appendChild(msg);
+  setTimeout(function() { if (w.parentNode) w.querySelector('[data-close]').onclick(); }, 1200);
+}
+
+// Something didn't work: a window with what was done (✓ / ✗).
 function _slcOpenDone() {
   _stWin('stTimeModal', inqEsc(_slc.name), _slc.one ? 'Single lesson' : 'Slot change', CALENDAR_ICON, "<div id='slcCBody'></div>");
   _slcPaintDone();
