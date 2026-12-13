@@ -174,7 +174,8 @@ function _calSchedView(name, o) {
     (o.note ? "" : "<div class='cal-sv-tiles'>" +
       "<button class='link-btn opens-window' onclick='_calSvGo(\"skip\")' data-tip='Opens a window.\nSkip one lesson.'>Skip</button>" +
       "<button class='link-btn opens-window' onclick='_calSvGo(\"move\")' data-tip='Opens a window.\nMove one lesson to another day or time.'>Reschedule</button>" +
-      "<button class='link-btn opens-window' onclick='_calSvGo(\"slot\")' data-tip='Opens a window.\nChange their regular slot for good.'>Slot change</button></div>") +
+      "<button class='link-btn opens-window' onclick='_calSvGo(\"slot\")' data-tip='Opens a window.\nChange their regular slot for good.'>Slot change</button>" +
+      "<button class='link-btn opens-window' onclick='_calSvGo(\"one\")' data-tip='Opens a window.\nBook one extra lesson. The regular slot stays.' data-tip-left>Single lesson</button></div>") +   // user, 2026-12-13
     "<div class='cal-sv-cols'>" + (typeof _snBandHtml === 'function' ? _snBandHtml(o.from) : '') +
       (o.note ? "<div class='sv-show-row'><button type='button' class='link-btn' onclick='_calSvToggle(this)' data-tip='Instant.\nShows or hides their next 12 weeks.'>Show schedule</button></div>" : "") +   // Take note: the schedule starts closed (user, 2026-11-10)
       "<div class='cal-sv-main'>" +   // Notes across the top (user, 2026-11-10)
@@ -195,7 +196,7 @@ function _calSchedView(name, o) {
 }
 
 // Reschedule = the Change appointment window; Slot change = the Slot change
-// tab's window (tabs/slotchange.js), its student list read first if not yet.
+// tab's window (tabs/slotchange.js), Single lesson that window for one lesson; its student list read first if not yet.
 function _calSvToggle(btn) {
   var win = btn.closest('.st-win');
   // The window stays where it is; the schedule opens downward (user, 2026-11-10).
@@ -216,8 +217,8 @@ function _calSvGo(what) {
   _rpmTpStyle();
   var pick = function() {
     var i = _slc.data.students.map(function(x) { return x.name; }).indexOf(name);
-    if (i === -1) { rpmToast('half', 'No regular slot', name + ' has no weekly or biweekly slot to change.'); return; }
-    _slcPick(i);
+    if (i === -1) { rpmToast('half', 'No regular slot', name + ' has no weekly or biweekly lessons.'); return; }
+    _slcPick(i, what === 'one');
   };
   if (_slc.data) { pick(); return; }
   fetch(getScriptUrl() + '?action=getSlotChange')

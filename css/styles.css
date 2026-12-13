@@ -6443,9 +6443,9 @@ html body #tsStuWin .ts-lbl-icon { color: var(--muted); fill: var(--muted); }   
 html body #ttTextWin .tt-msg-l { margin-top: 28px; }
 /* Travel Plan: the student cards narrower (user, 2026-11-20: "the cards are too big") */
 html body #tab-travel :is(.tv-rv-card, #_a#_b#_c) { max-width: 560px; }   /* about two thirds of the box */
-/* Schedule window: Skip · Reschedule · Slot change as three equal tiles under the title, the Log window page 3 tile look (user, 2026-11-20) */
-html body #calSvWin .cal-sv-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 4px 0 26px; }
-html body #calSvWin .cal-sv-tiles :is(.link-btn, #_a#_b#_c) { height: 72px; display: flex; align-items: center; justify-content: center; padding: 0 12px; font-size: 12px; letter-spacing: 2px; border-radius: 10px; background: #161616; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
+/* Schedule window: Skip · Reschedule · Slot change · Single lesson (2026-12-13) as equal tiles under the title, the Log window page 3 tile look (user, 2026-11-20) */
+html body #calSvWin .cal-sv-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 4px 0 26px; }
+html body #calSvWin .cal-sv-tiles :is(.link-btn, #_a#_b#_c) { height: 72px; display: flex; align-items: center; justify-content: center; padding: 0 6px; font-size: 12px; letter-spacing: 1px; border-radius: 10px; background: #161616; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
 html body #calSvWin .cal-sv-tiles :is(.link-btn, #_a#_b#_c):hover:where(:not(:disabled)) { border-color: rgba(255,255,255,0.22); background: #191919; }
 /* Skip, Reschedule and Slot change: one size (user, 2026-11-20), Reschedule's (the tallest); on a smaller screen all three stop
    at the usual 90% of the screen and scroll inside. */

@@ -4,13 +4,16 @@
 // tab's look, 2026-10-29); Change opens the Slot change window, the Change
 // appointment window's look (2026-10-29):
 //   1 Their next 8 weeks: click the lesson to change (its week and after dim),
-//     click the new day in that week (green, W and B corners), tap W or B: the
-//     new lessons go on the weeks
+//     click the new day, any week from tomorrow on (green, W and B corners),
+//     tap W or B: the new lessons go on the weeks
 //   2 Set the time under the weeks, Confirm: the Warning! box, then the
 //     change (applySlotChange: mute till the midnight relabel, new series, old
 //     one ended from the picked lesson's week on); the weeks reload after
 //   3 Email: "IMPORTANT: Your Regular Lesson Spot Has Changed" goes on its own with the change
 //     (2026-10-30, the Secretary's format; keeps a Counter "Slot Changes" row)
+//   Single lesson (2026-12-13), the Schedule window's button: the same window,
+//     one lesson only: click a day, set the time, Confirm (bookSingleLesson).
+//     The regular slot stays.
 // One lesson a week: no start day in a week they already had their lesson.
 // Backend RPM_SlotChange.gs: getSlotChange, applySlotChange, checkSlotChange;
 // getStudentLessons for the weeks.
@@ -18,7 +21,7 @@
 var SLC_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 var SLC_ANCHOR_A = new Date(2026, 8, 14);   // a Week A Monday, as RPM_FixedCal.gs
 
-var _slc = { data: null, name: '', type: 'weekly', time: '', lessons: null, cutDay: '', pickDay: '', date: '', warn: null, muted: false, applied: null, check: null };
+var _slc = { data: null, name: '', type: 'weekly', time: '', lessons: null, cutDay: '', pickDay: '', date: '', one: false, warn: null, muted: false, applied: null, check: null };
 
 function initSlotChangeTab() {
   _slcInjectStyle();
@@ -86,23 +89,29 @@ function _slcReset(from) {
 // change (its week and everything after it dim), click the new day in that
 // week (green, a W and a B corner), tap W or B: the new lessons go on the
 // weeks and the next window (Reschedule's look) takes the time and confirms.
-function _slcPick(i) {
+// one: the Single lesson window.
+function _slcPick(i, one) {
   var s = _slc.data.students[i];
   if (!s) return;
   _slc.name = s.name;
   _slc.muted = _slc.data.muted.indexOf(s.name) !== -1;
   var cur = s.slots[0];
-  _slc.type = cur.type;
+  _slc.one = !!one;
+  _slc.type = one ? 'single' : cur.type;
   _slc.time = _slcPad(Math.floor(cur.startMin / 60)) + ':' + _slcPad(cur.startMin % 60);
   _slc.cutDay = ''; _slc.pickDay = ''; _slc.date = ''; _slc.warn = null; _slc.applied = null; _slc.lessons = null;
   _slcReset(1);
-  var w = _stWin('slcModal', inqEsc(s.name), 'Slot change', CALENDAR_ICON, '<div id="slcWin"></div>');
+  var w = _stWin('slcModal', inqEsc(s.name), one ? 'Single lesson' : 'Slot change', CALENDAR_ICON, '<div id="slcWin"></div>');
   w.querySelector('.st-win').classList.add('im-rs-win');
   // Undo on the icon's line, right side (user, 2026-10-29: higher).
   var ic = w.querySelector('.win-icon');
   if (ic) { ic.parentNode.classList.add('slc-iconrow'); ic.parentNode.insertAdjacentHTML('beforeend', "<span id='slcUndoSlot'></span>"); }
   // Closed after a change: the cards read the calendar again for the new slot.
-  var shut = function() { w.remove(); _slc.name = ''; if (_slc.applied) { _slc.applied = null; initSlotChangeTab(); } };
+  var shut = function() { w.remove(); _slc.name = ''; if (_slc.applied) {
+    _slc.applied = null; initSlotChangeTab();
+    var ct = document.getElementById('tab-calendar');
+    if (ct && ct.offsetParent && typeof _calLoad === 'function') _calLoad();   // opened from the Calendar: it shows the change too
+  } };
   w.onclick = function(e) { if (e.target === w) shut(); };
   w.querySelector('[data-close]').onclick = shut;
   _slcRender();
@@ -142,23 +151,37 @@ function _slcCutClick(ymd) {
   _slcReset(2);
   _slcRender();
 }
-// 2. The new day: the dimmed lesson's week or any later one, tomorrow on,
-// W or B (user, 2026-10-31: a vacation first, the new slot when they're
-// back). The old lessons go from the dimmed week, so one lesson a week holds.
+// 2. The new day: any day from tomorrow on, W or B. Later weeks: a vacation
+// first, the new slot when they're back (user, 2026-10-31). Earlier weeks too:
+// a biweekly student going weekly before their next lesson (user, 2026-12-13,
+// Huda). Not in a week they already had their lesson (one lesson a week).
 function _slcNewDayKind(ymd) {
-  if (!_slc.cutDay || ymd <= _slcToday()) return '';
-  return ymd >= _slcMonday(_slc.cutDay) ? 'WB' : '';
+  var tday = _slcToday();
+  if (ymd <= tday) return '';
+  var mon = _slcMonday(ymd), by = (_slc.lessons && _slc.lessons.byDate) || {};
+  if (_slc.one) return by[ymd] ? '' : '1';   // Single lesson: any day without one
+  if (!_slc.cutDay) return '';
+  return Object.keys(by).some(function(k) { return k >= mon && k <= tday; }) ? '' : 'WB';
+}
+// The Monday the old lessons go from: the picked lesson's week, or the new
+// day's when that is earlier (the backend's _slcCut_ does the same).
+function _slcCutMon() {
+  var a = _slc.cutDay, b = _slc.date || _slc.pickDay;
+  var d = a && b ? (a < b ? a : b) : a || b;
+  return d ? _slcMonday(d) : '';
 }
 function _slcDayClick(ymd) {
   if (_slc.applied || !_slcNewDayKind(ymd)) return;
   _slc.pickDay = _slc.pickDay === ymd ? '' : ymd;
-  _slc.date = '';
+  _slc.date = _slc.one ? _slc.pickDay : '';   // one lesson: nothing more to tap
   _slcRender();
+  if (_slc.one) _slcLoadWarn();
 }
 // Undo: W / B, then the new day, then the lesson, one at a time.
 function _slcUndo() {
   if (_slc.applied) return;
-  if (_slc.date) _slc.date = '';
+  if (_slc.one) _slc.date = _slc.pickDay = '';
+  else if (_slc.date) _slc.date = '';
   else if (_slc.pickDay) _slc.pickDay = '';
   else _slc.cutDay = '';
   _slcReset(2);
@@ -172,6 +195,34 @@ function _slcRepeat(type) {
   _slc.date = _slc.pickDay;
   _slcReset(2);
   _slcRender();
+  _slcLoadWarn();
+}
+// One lesson goes on the student's own calendar.
+function _slcOneType() { var s = _slcStudent(); return s && s.slots.length ? s.slots[0].type : 'weekly'; }
+
+// Who the new days run into and your trips (getSlotStarts), read as soon as
+// W or B is tapped (Single lesson: a day or time picked) so Confirm's box has them (user, 2026-12-13).
+function _slcLoadWarn() {
+  var n = _slcNew();
+  if (!n) return;
+  var w = _slc.warn = { key: _slcParams() };
+  w.ready = _slcCall('?action=getSlotStarts&name=' + encodeURIComponent(_slc.name) + '&type=' + (_slc.one ? _slcOneType() : _slc.type) +
+                     '&day=' + n.dayIdx + '&time=' + encodeURIComponent(_slc.time) + '&date=' + encodeURIComponent(_slc.date) + (_slc.one ? '&single=1' : ''))
+    .then(function(d) { if (!d.success || !d.starts || !d.starts[0]) throw new Error(d.message || 'no answer'); w.start = d.starts[0]; w.trips = d.tripsRead === true; })
+    .catch(function() { w.failed = true; });
+}
+// The box's warning lines, each ending in a blank line; '' when all is clear.
+function _slcWarnLines(w) {
+  if (w.failed) return '→ Taken times and your trips could not be checked.\n\n';
+  var out = (w.start.away || []).map(function(t) { return "→ You're away " + t.from + ' to ' + t.to + ': ' + t.days.join(', ') + '.'; });
+  if (!w.trips) out.push('→ Your trips could not be checked.');
+  if (w.start.warn.length) out.push('→ Time taken: ' + w.start.warn.join('; ') + '.');
+  if (_slc.one) {
+    var mon = _slcMonday(_slc.date), end = _slcAddDays(mon, 6), by = (_slc.lessons && _slc.lessons.byDate) || {};
+    var same = Object.keys(by).filter(function(k) { return k >= mon && k <= end; }).sort();
+    if (same.length) out.push('→ ' + _slc.name.split(' ')[0] + ' has another lesson that week: ' + same.map(_slcDateLbl).join('; ') + '.');
+  }
+  return out.map(function(x) { return x + '\n\n'; }).join('');
 }
 
 // The time, under the weeks (user, 2026-10-29): the shared half-hour dropdown;
@@ -212,6 +263,7 @@ function _slcTpPick(v) {
   if (v === _slc.time) return;
   _slc.time = v;
   _slcRender();
+  if (_slc.one) _slcLoadWarn();
 }
 
 // Confirm: straight to the Warning! box (Terminate's and the Travel Plan's,
@@ -219,13 +271,37 @@ function _slcTpPick(v) {
 // new series, old one ended, the check. The weeks reload from Google
 // Calendar; a window shows what was done (the email went on its own).
 function _slcConfirmAsk() {
+  var w = _slc.warn, btn = document.getElementById('slcConfirmBtn');
+  if (!_slcNew() || !w) return;
+  if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+  w.ready.then(function() {
+    if (btn) { btn.disabled = false; btn.textContent = 'Confirm'; }
+    if (_slc.warn !== w || w.key !== _slcParams() || !document.getElementById('slcModal')) return;   // changed or closed meanwhile
+    if (_slc.one) _slcAskOne(_slcWarnLines(w)); else _slcAskSlot(_slcWarnLines(w));
+  });
+}
+// One lesson: the same box, then bookSingleLesson.
+function _slcAskOne(warn) {
+  var n = _slcNew(), first = _slc.name.split(' ')[0];
+  rpmConfirm({
+    title: warn ? 'Warning!' : 'Single lesson',
+    subtitle: 'Upon activation',
+    message: warn + '→ One lesson for ' + first + ': ' + _slcDateLbl(_slc.date) + ' at ' + _slcTimeLbl(n.startMin) + '.\n\n' +
+      '→ The regular slot stays as it is.\n\n' +
+      '→ ' + first + ' gets the "Your Lesson Is Booked" email.',
+    confirmLabel: 'Book lesson',
+    icon: warn ? WARN_ICON : CALENDAR_ICON,
+    danger: !!warn,
+    className: 'tv-golive-dlg'
+  }).then(function(ok) { if (ok) _slcConfirm(); });
+}
+function _slcAskSlot(warn) {
   var n = _slcNew();
-  if (!n) return;
   var first = _slc.name.split(' ')[0], lastOld = _slcLastOld();
   rpmConfirm({
     title: 'Warning!',
     subtitle: 'Upon activation',
-    message: '→ ' + first + ' is muted for the rest of today: no Secretary activity until the midnight relabel.\n\n' +
+    message: warn + '→ ' + first + ' is muted for the rest of today: no Secretary activity until the midnight relabel.\n\n' +
       '→ New ' + (_slc.type === 'biweekly' ? 'biweekly' : 'weekly') + ' series from ' + _slcDateLbl(_slc.date) + ' at ' + _slcTimeLbl(n.startMin) + '.\n\n' +
       '→ The old series ends' + (lastOld ? ': ' + first + "'s last lesson on it is " + _slcDateLbl(lastOld) : '') + '.\n\n' +
       '→ ' + first + ' gets the "IMPORTANT: Your Regular Lesson Spot Has Changed" email.\n\n' +
@@ -239,18 +315,22 @@ function _slcConfirmAsk() {
 
 function _slcConfirm() {
   var panel = document.querySelector('#slcModal .st-win'), btn = document.getElementById('slcConfirmBtn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Changing…'; }
-  rpmBusy(panel, btn, true, 'Changing');
+  var one = _slc.one, ing = one ? 'Booking' : 'Changing';
+  if (btn) { btn.disabled = true; btn.textContent = ing + '…'; }
+  rpmBusy(panel, btn, true, ing);
   var old = _slcOld();   // for the Slot Changes row
-  _slcCall('?action=applySlotChange' + _slcParams() +
+  _slcCall(one ? '?action=bookSingleLesson&name=' + encodeURIComponent(_slc.name) + '&type=' + _slcOneType() + '&date=' + encodeURIComponent(_slc.date) + '&time=' + encodeURIComponent(_slc.time) :
+           '?action=applySlotChange' + _slcParams() +
            (old ? '&oldType=' + old.type + '&oldDay=' + old.dayIdx + '&oldTime=' + old.startMin : ''))
     .then(function(d) {
       rpmBusy(panel, btn, false);
       if (!d.success) { if (btn) { btn.disabled = false; btn.textContent = 'Confirm'; } rpmFail('slcConfirmMsg', d.message || 'Failed', 'left'); return; }
       _slc.applied = d;
       _slc.check = d.check || null;
-      _slc.muted = true;
-      if (_slc.data.muted.indexOf(_slc.name) === -1) _slc.data.muted.push(_slc.name);
+      if (!one) {
+        _slc.muted = true;
+        if (_slc.data.muted.indexOf(_slc.name) === -1) _slc.data.muted.push(_slc.name);
+      }
       _slcReset(4);
       _slcLoadLessons();   // the weeks as Google Calendar has them now: the check you can see
       _slcOpenDone();
@@ -260,7 +340,7 @@ function _slcConfirm() {
 
 // After the change: a window with what was done (✓ / ✗).
 function _slcOpenDone() {
-  _stWin('stTimeModal', inqEsc(_slc.name), 'Slot change', CALENDAR_ICON, "<div id='slcCBody'></div>");
+  _stWin('stTimeModal', inqEsc(_slc.name), _slc.one ? 'Single lesson' : 'Slot change', CALENDAR_ICON, "<div id='slcCBody'></div>");
   _slcPaintDone();
 }
 
@@ -280,7 +360,7 @@ function _slcRender() {
     win.innerHTML = _slcWinHtml();
     // Undo, on the icon's line: one click back at a time (user, 2026-10-29).
     var us = document.getElementById('slcUndoSlot');
-    if (us) us.innerHTML = _slc.applied ? '' : "<button class='link-btn' onclick='_slcUndo()'" + (_slc.cutDay ? '' : ' disabled') + " data-tip='Instant.\nTakes back the last click on the weeks.' data-tip-left>Undo</button>";
+    if (us) us.innerHTML = _slc.applied ? '' : "<button class='link-btn' onclick='_slcUndo()'" + (_slc.cutDay || _slc.pickDay ? '' : ' disabled') + " data-tip='Instant.\nTakes back the last click on the weeks.' data-tip-left>Undo</button>";
     _slcDrawWeeks(document.getElementById('slcWeeks'));
   }
   if (_slc.applied && document.getElementById('slcCBody')) _slcPaintDone();
@@ -322,8 +402,8 @@ function _slcDrawWeeks(box) {
   if (L.loading) { box.insertAdjacentHTML('beforeend', '<div class="rpm-load-center"><span class="rpm-loading">Loading</span></div>'); return; }
 
   var n = _slcNew(), newTime = n ? _slcTimeLbl(n.startMin) : '', step = _slc.type === 'biweekly' ? 14 : 7;
-  var cut = _slc.cutDay ? _slcMonday(_slc.cutDay) : '', tday = _slcToday(), isNew = {};
-  if (n) for (var x = _slc.date, j = 0; j < 30; j++, x = _slcAddDays(x, step)) isNew[x] = true;
+  var cut = _slc.cutDay ? _slcCutMon() : '', tday = _slcToday(), isNew = {};
+  if (n) for (var x = _slc.date, j = 0; j < 30; j++, x = _slcAddDays(x, step)) { isNew[x] = true; if (_slc.one) break; }
   strips.querySelectorAll('button[data-ymd]').forEach(function(c) {
     var ymd = c.dataset.ymd, has = c.dataset.has === '1', kind = _slcNewDayKind(ymd);
     c.onclick = null;
@@ -331,10 +411,12 @@ function _slcDrawWeeks(box) {
     if (_slc.applied) return;
     // An old lesson in the new-day weeks is the new day too (user, 2026-10-31:
     // Fri 6 → Fri 13 biweekly; the 13th's old lesson goes with the cut).
-    if (has && ymd > tday && !(kind && _slc.cutDay && ymd !== _slc.cutDay)) { c.onclick = function() { _slcCutClick(ymd); }; c.style.cursor = 'pointer'; }
-    if (kind && (!has || ymd !== _slc.cutDay)) { c.onclick = function() { _slcDayClick(ymd); }; c.style.cursor = 'pointer'; }
+    // One in a week before the picked lesson's is picked instead of it.
+    var before = has && _slc.cutDay && ymd < _slcMonday(_slc.cutDay);
+    if (has && !_slc.one && ymd > tday && (before || !(kind && _slc.cutDay && ymd !== _slc.cutDay))) { c.onclick = function() { _slcCutClick(ymd); }; c.style.cursor = 'pointer'; }
+    if (kind && !before && (!has || ymd !== _slc.cutDay)) { c.onclick = function() { _slcDayClick(ymd); }; c.style.cursor = 'pointer'; }
     if (cut && has && ymd >= cut && ymd > tday) c.classList.add('slc-gone');
-    if (ymd === _slc.cutDay && !(n && _slc.date === ymd)) c.classList.add('slc-cut');   // same-day change: just the new red lesson (user, 2026-10-31)
+    if (ymd === _slc.cutDay && !isNew[ymd]) c.classList.add('slc-cut');   // on the new series too: just the new red lesson (user, 2026-10-31)
     // The old lessons just fade (user, 2026-10-29): no ✕, no line. They aren't
     // cancelled for the student, each one is replaced by a new one.
     // Once W or B has placed the series, the old lessons it replaces are plain
@@ -355,7 +437,8 @@ function _slcDrawWeeks(box) {
     // The clock (bottom left) on the new day: the time is picked right there
     // (user, 2026-10-29). Once W or B has placed the series it goes, like
     // Change appointment's after the ✓; Undo brings it back.
-    if (ymd === _slc.pickDay && !n) {
+    // Single lesson keeps it: the day is placed at once, the time still to pick.
+    if (ymd === _slc.pickDay && (!n || _slc.one)) {
       if (!n) { var tt = c.children[2]; if (tt) tt.textContent = _slcTimeLbl(_dtpMins(_slc.time)); }
       var ck = document.createElement('span');
       ck.className = 'st-pick-clock slc-time-tab';   // a "time" tab on the top edge, not the clock icon (user, 2026-10-31)
@@ -389,26 +472,29 @@ function _slcWinHtml() {
   var n = _slcNew();
   // Change appointment's order (user, 2026-10-29): the steps first, then the weeks;
   // the time is the clock on the new day, no Time row.
-  return (_slc.applied ? '' : "<div class='im-rs-hint im-rs-hint-top'><div class='im-rs-sec'><div class='im-rs-cap'>To change the slot</div><ol>" +
-      "<li>Click the lesson (red) to change</li><li>Click the new day</li><li>Click <span class='slc-time-chip'>time</span></li><li>Tap <span class='slc-wb-chip'>W</span> (weekly) or <span class='slc-wb-chip'>B</span> (biweekly)</li></ol></div></div>") +
+  return (_slc.applied ? '' : "<div class='im-rs-hint im-rs-hint-top'>" + (_slc.one ?
+      "<div class='im-rs-sec'><div class='im-rs-cap'>To book a single lesson</div><ol>" +
+      "<li>Click a day without a lesson</li><li>Click <span class='slc-time-chip'>time</span></li></ol></div>" :
+      "<div class='im-rs-sec'><div class='im-rs-cap'>To change the slot</div><ol>" +
+      "<li>Click the lesson (red) to change</li><li>Click the new day</li><li>Click <span class='slc-time-chip'>time</span></li><li>Tap <span class='slc-wb-chip'>W</span> (weekly) or <span class='slc-wb-chip'>B</span> (biweekly)</li></ol></div>") + "</div>") +
     "<label class='field-label slc-weeks-l'>Next 8 weeks</label><div id='slcWeeks'></div>" +
     // What W / B set, in Change appointment's Moving to look (user, 2026-10-29): blank until then.
-    (_slc.applied ? '' : "<div class='im-rs-moved-h'>Switching to</div><div class='im-rs-moved' id='slcSwitch'>" +
-      (n ? "<span>" + (_slc.type === 'biweekly' ? 'Biweekly' : 'Weekly') + ' · ' + SLC_DAYS[n.dayIdx] + ' ' + _slcTimeLbl(n.startMin) +
+    (_slc.applied ? '' : "<div class='im-rs-moved-h'>" + (_slc.one ? 'Booking' : 'Switching to') + "</div><div class='im-rs-moved' id='slcSwitch'>" +
+      (n ? "<span>" + (_slc.one ? 'Single lesson' : _slc.type === 'biweekly' ? 'Biweekly' : 'Weekly') + ' · ' + SLC_DAYS[n.dayIdx] + ' ' + _slcTimeLbl(n.startMin) +
            (n.week ? " · <b class='slc-wk'>Week " + n.week + '</b>' : '') + "</span>" : '<span>–</span>') + "</div>" +   // "–" until W or B (user, 2026-10-31)
       // The start in its own box (user, 2026-10-31).
-      "<div class='im-rs-moved-h'>Starting from</div><div class='im-rs-moved' id='slcStart'>" +
+      "<div class='im-rs-moved-h'>" + (_slc.one ? 'On' : 'Starting from') + "</div><div class='im-rs-moved' id='slcStart'>" +
       (n ? '<span>' + _slcDateLbl(_slc.date) + '</span>' : '<span>–</span>') + "</div>") +
     (_slc.applied ? '' :
       // Confirm always at the end, dimmed until W or B is tapped (user, 2026-10-29).
       "<div class='ll-acts st-foot'><span class='ll-state' id='slcConfirmMsg' style='flex:1'></span>" +
         "<button class='link-btn bright opens-window' id='slcConfirmBtn' onclick='_slcConfirmAsk()'" + (n ? '' : ' disabled') +
-        " data-tip='Asks first.\nThen the lessons change in Google Calendar.' data-tip-left>Confirm</button></div>");
+        " data-tip='Asks first.\nThen the " + (_slc.one ? 'lesson goes' : 'lessons change') + " in Google Calendar.' data-tip-left>Confirm</button></div>");
 }
 
 // The window after the change: what it did (✓ / ✗, the Email line too, and
 // any check that failed).
-var SLC_DONE_LBL = { 'Muted': 'Secretary muted', 'New series': 'Created new series', 'Old series': 'Deleted old series', 'Email': 'Email sent' };
+var SLC_DONE_LBL = { 'Lesson': 'Lesson booked', 'Muted': 'Secretary muted', 'New series': 'Created new series', 'Old series': 'Deleted old series', 'Email': 'Email sent' };
 function _slcPaintDone() {
   var box = document.getElementById('slcCBody'), ap = _slc.applied, ck = _slc.check;
   if (!box || !ap) return;
@@ -424,12 +510,12 @@ function _slcPaintDone() {
 }
 
 // Their last lesson on the old slot: the last one on the weeks before the
-// picked lesson's week, else worked out from the slot (the right Week A/B
+// week the old lessons go from, else worked out from the slot (the right Week A/B
 // for biweekly). The result after the change reads it from the calendar.
 function _slcLastOld() {
-  var base = _slc.cutDay || _slc.date;
-  if (!base) return '';
-  var mon = _slcMonday(base), by = (_slc.lessons && _slc.lessons.byDate) || {};
+  var mon = _slcCutMon();
+  if (!mon) return '';
+  var by = (_slc.lessons && _slc.lessons.byDate) || {};
   var seen = Object.keys(by).filter(function(k) { return k < mon; }).sort();
   if (seen.length) return seen[seen.length - 1];
   var o = _slcOld();
