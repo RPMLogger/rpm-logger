@@ -238,12 +238,13 @@ body.sb-open .tabs { transform: none; }
 .tab-btn {
   display: flex; align-items: center; flex: none; text-align: left;
   padding: 7px 10px; border: none; border-radius: 4px;
-  background: transparent; color: var(--muted); font-family: "DM Mono", monospace;
+  background: transparent; color: var(--t-faint); font-family: "DM Mono", monospace;   /* greys swapped with the headings: tabs dark, headings mid (user, 2026-12-13) */
   font-size: 9px; letter-spacing: 1px; text-transform: uppercase;   /* tabs under a heading: smaller than it (user, 2026-12-13; was 10px) */
   cursor: pointer; transition: all 0.2s; white-space: nowrap;
 }
-/* The main tabs at the top (no heading over them): same size and brightness as the headings (user, 2026-12-13) */
-html body .tabs > .tab-btn:is([data-tab=home], [data-tab=today]) { font-size: 10px; color: var(--t-text); }
+/* The main tabs at the top (no heading over them): same size and grey as the headings (user, 2026-12-13) */
+html body .tabs > .tab-btn:is([data-tab=home], [data-tab=today]) { font-size: 10px; }
+html body .tabs > .tab-btn:is([data-tab=home], [data-tab=today]):not(.active, :hover) { color: var(--muted); }
 .tab-btn:hover:where(:not(:disabled)) { color: var(--text); background: var(--surface2); }
 .tab-btn.active { background: var(--accent); color: var(--text); }
 /* ↑ ↓ in the open menu: the red moves to the row the arrows are on (user, 2026-12-13; index.html sbKeyMark) */
@@ -259,6 +260,7 @@ html body .tabs .tab-btn.sb-key .inq-badge { background: var(--text); }
 .tabs > * { direction: ltr; }
 .tabs .tab-btn { justify-content: flex-end; text-align: right; }
 .tabs .inq-badge { order: -1; margin-left: 0; margin-right: 10px; }
+.tabs .tab-btn.cm-new:not(.active) { color: var(--accent); }   /* a new text waits: the Comms word red like the dots (user, 2026-12-13; was amber) */
 
 /* A dropdown is an open section: the toggle is its heading, the tabs sit under it */
 .nav-drop { display: flex; flex-direction: column; }
@@ -266,8 +268,8 @@ html body .tabs .tab-btn.sb-key .inq-badge { background: var(--text); }
 .nav-toggle,
 .nav-toggle.active,
 .nav-toggle:hover:where(:not(:disabled)) {
-  pointer-events: none; background: none; color: var(--t-text);
-  font-size: 10px; letter-spacing: 1px; padding: 18px 10px 6px;   /* sizes swapped with their tabs: headings 10, tabs 9 (user, 2026-12-13; were 9 and 10); brighter too */
+  pointer-events: none; background: none; color: var(--muted);
+  font-size: 10px; letter-spacing: 1px; padding: 18px 10px 6px;   /* sizes swapped with their tabs: headings 10, tabs 9 (user, 2026-12-13; were 9 and 10), greys too */
 }
 .nav-toggle.has-new::after { display: none; }   /* the tabs under it carry their own dots */
 
@@ -275,7 +277,7 @@ html body .tabs .tab-btn.sb-key .inq-badge { background: var(--text); }
 .tabs .sb-h { margin-top: 38px; position: relative; overflow: visible; }
 .tabs .sb-h::before {
   content: attr(data-h); position: absolute; right: 10px; top: -20px;
-  font-size: 10px; letter-spacing: 1px; color: var(--t-text); pointer-events: none;
+  font-size: 10px; letter-spacing: 1px; color: var(--muted); pointer-events: none;
 }
 
 /* Coming Soon stays a flyout at the bottom */
@@ -6093,7 +6095,7 @@ html body :is(#imMailWin .im-copy.copied, #imMailWin .im-copy.copied .im-copy-b,
 /* 4: Lessons card to-do steps amber (waiting, not overdue); unlogged past lesson cards stay red */
 html body :is(.im-step.todo, #importBody .im-card .im-steps:not(:has(.im-today-tag, .nolog, .im-missing, .im-logged-tag)) .im-step.todo, #_a#_b#_c#_d) { color: color-mix(in srgb, var(--accent2) 70%, transparent); border-color: color-mix(in srgb, var(--accent2) 55%, transparent); background: color-mix(in srgb, var(--accent2) 7%, transparent); }
 html body :is(.im-step.todo, #importBody .im-card .im-steps:not(:has(.im-today-tag, .nolog, .im-missing, .im-logged-tag)) .im-step.todo, #_a#_b#_c#_d):hover:where(:not(:disabled)) { border-color: var(--accent2); background: color-mix(in srgb, var(--accent2) 16%, transparent); }
-/* 5: new / unread = needs your eye = amber (Inquiries NEW badge + dot + unread edge, Comms waiting dot; the menu's Comms word is plain grey, only its dot shows, user 2026-12-13) */
+/* 5: new / unread = needs your eye = amber (Inquiries NEW badge + dot + unread edge, Comms waiting dot; the menu's dots + Comms word are red, user 2026-12-13) */
 html body :is(.inq-new, #_a#_b#_c) { background: var(--accent2); color: #1a1a1a; }
 html body :is(.cm-srow.cm-wait .cm-dot, .cm-conv.cm-wait .cm-dot, #_a#_b#_c) { background: var(--accent2); }
 html body :is(.inq-card.unread, #_a#_b#_c) { border-left-color: var(--accent2); }
