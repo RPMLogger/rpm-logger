@@ -243,7 +243,7 @@ body.sb-open .tabs { transform: none; }
   cursor: pointer; transition: all 0.2s; white-space: nowrap;
 }
 /* The main tabs at the top (no heading over them): same size and brightness as the headings (user, 2026-12-13) */
-html body .tabs > .tab-btn:is([data-tab=home], [data-tab=today]) { font-size: 11px; color: var(--t-text); }
+html body .tabs > .tab-btn:is([data-tab=home], [data-tab=today]) { font-size: 10px; color: var(--t-text); }
 .tab-btn:hover:where(:not(:disabled)) { color: var(--text); background: var(--surface2); }
 .tab-btn.active { background: var(--accent); color: var(--text); }
 /* ↑ ↓ in the open menu: the red moves to the row the arrows are on (user, 2026-12-13; index.html sbKeyMark) */
@@ -267,15 +267,15 @@ html body .tabs .tab-btn.sb-key .inq-badge { background: var(--text); }
 .nav-toggle.active,
 .nav-toggle:hover:where(:not(:disabled)) {
   pointer-events: none; background: none; color: var(--t-text);
-  font-size: 11px; letter-spacing: 1px; padding: 18px 10px 6px;   /* headings bigger and brighter than their tabs (user, 2026-12-13; was 9px, faint) */
+  font-size: 10px; letter-spacing: 1px; padding: 18px 10px 6px;   /* sizes swapped with their tabs: headings 10, tabs 9 (user, 2026-12-13; were 9 and 10); brighter too */
 }
 .nav-toggle.has-new::after { display: none; }   /* the tabs under it carry their own dots */
 
 /* Headings for the loose tabs: drawn above the first tab of the group */
-.tabs .sb-h { margin-top: 39px; position: relative; overflow: visible; }
+.tabs .sb-h { margin-top: 38px; position: relative; overflow: visible; }
 .tabs .sb-h::before {
-  content: attr(data-h); position: absolute; right: 10px; top: -21px;
-  font-size: 11px; letter-spacing: 1px; color: var(--t-text); pointer-events: none;
+  content: attr(data-h); position: absolute; right: 10px; top: -20px;
+  font-size: 10px; letter-spacing: 1px; color: var(--t-text); pointer-events: none;
 }
 
 /* Coming Soon stays a flyout at the bottom */
