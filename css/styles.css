@@ -247,12 +247,10 @@ html body .tabs > .tab-btn:is([data-tab=home], [data-tab=today]) { font-size: 10
 html body .tabs > .tab-btn:is([data-tab=home], [data-tab=today]):not(.active, :hover) { color: var(--muted); }
 .tab-btn:hover:where(:not(:disabled)) { color: var(--text); background: var(--surface2); }
 .tab-btn.active { background: var(--accent); color: var(--text); }
-/* ↑ ↓ in the open menu: the red moves to the row the arrows are on (user, 2026-12-13; index.html sbKeyMark) */
+/* ↑ ↓ in the open menu move the hover grey; the red stays on the open tab (user, 2026-12-13; index.html sbKeyMark) */
 html body .tabs.sb-keys .tab-btn { transition: none; }
-html body .tabs.sb-keys .tab-btn.active:not(.sb-key, .nav-toggle) { background: transparent; }
-html body .tabs.sb-keys .tab-btn.active:not(.sb-key, .nav-toggle) .inq-badge { background: var(--accent); }
-html body .tabs .tab-btn.tab-btn.sb-key { background: var(--accent); color: var(--text); }
-html body .tabs .tab-btn.sb-key .inq-badge { background: var(--text); }
+html body .tabs.sb-keys .tab-btn:hover:not(.sb-key, .active, .cm-new) { background: transparent; color: var(--t-faint); }   /* the resting mouse doesn't leave a second grey */
+html body .tabs .tab-btn.tab-btn.sb-key:not(.active) { background: var(--surface2); color: var(--text); }
 .tabs .inq-badge { margin-left: auto; }   /* alert dots at the right end of the row */
 /* Right-aligned, scrollbar on the left (user, 2026-10-27): rtl moves the scrollbar,
    the children go back to ltr; the alert dot sits just left of its name. */
