@@ -237,7 +237,7 @@ function _slcClockOpen(cell) {
   pop.className = 'st-tpop';
   pop.innerHTML = _rpmTpOpts(_dtpMins(_slc.time));
   panel.appendChild(pop);
-  var pr = panel.getBoundingClientRect(), cr = cell.getBoundingClientRect();
+  var z = _stZoomOf(panel), pr = _stRect(panel, z), cr = _stRect(cell, z);
   var left = cr.right - pr.left + 8;
   if (left + pop.offsetWidth > panel.clientWidth - 8) left = cr.left - pr.left - pop.offsetWidth - 8;
   pop.style.left = Math.max(8, left) + 'px';

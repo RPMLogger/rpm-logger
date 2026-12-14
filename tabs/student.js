@@ -945,7 +945,7 @@ function _stClockOpen(cell) {
   pop.className = 'st-tpop';
   pop.innerHTML = _rpmTpOpts(cur);
   panel.appendChild(pop);
-  var pr = panel.getBoundingClientRect(), cr = cell.getBoundingClientRect();
+  var z = _stZoomOf(panel), pr = _stRect(panel, z), cr = _stRect(cell, z);
   var left = cr.right - pr.left + 8;
   if (left + pop.offsetWidth > panel.clientWidth - 8) left = cr.left - pr.left - pop.offsetWidth - 8;   // no room on the right: the left side
   pop.style.left = Math.max(8, left) + 'px';
@@ -977,9 +977,16 @@ function _stPickArrow() {
   if (!wrap || s.to === s.cell) return;   // same day: nowhere to point
   _stArrowBetween(wrap, s.cell, s.to);
 }
+// Windows are drawn at 80% (--content-scale): a rect comes back in screen pixels, but what is
+// placed inside the window counts in its own, so rects are divided by the scale first (2026-12-13).
+function _stZoomOf(el) { return (el.offsetWidth && el.getBoundingClientRect().width / el.offsetWidth) || 1; }
+function _stRect(el, z) {
+  var r = el.getBoundingClientRect();
+  return { left: r.left / z, right: r.right / z, top: r.top / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z };
+}
 // The arrow itself, from one day to another on the same strips (Slot change uses it too).
 function _stArrowBetween(wrap, from, to) {
-  var wr = wrap.getBoundingClientRect(), a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+  var z = _stZoomOf(wrap), wr = _stRect(wrap, z), a = _stRect(from, z), b = _stRect(to, z);
   var ax = a.left + a.width / 2 - wr.left, ay = a.top + a.height / 2 - wr.top, bx = b.left + b.width / 2 - wr.left, by = b.top + b.height / 2 - wr.top;
   var d, gap = 4;
   if (Math.abs(ay - by) < 4) {   // the same week: edge to edge
@@ -1117,7 +1124,13 @@ function _stPickSkip() {
   mv.innerHTML = "<span>" + _dtpDateLabel(s.lesson.date) + ' · ' + s.lesson.time + "</span>";
   var b = document.getElementById('imRsConfirmBtn'); if (b) { b.textContent = 'Confirm skip'; b.dataset.tip = 'Instant.\nRemoves this one lesson from the calendar\nand logs it to Skip Logs.'; }
   _stPickButtons();
-  var c = document.getElementById('imRsConfirm'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  _stPickToConfirm();
+}
+// Down to the confirm button. The button's row, not #imRsConfirm: from the Calendar that wrapper
+// is display:contents, has no box, and scrolling to it did nothing (2026-12-13).
+function _stPickToConfirm() {
+  var c = document.querySelector('#imRsConfirm .st-foot') || document.getElementById('imRsConfirm');
+  if (c) c.scrollIntoView({ behavior: 'smooth', block: 'end' });
 }
 // The box's title and the confirm button, back to a move (after an undo).
 function _stPickHead(t) { var h = document.querySelector('#imRsWin .im-rs-moved-h'); if (h) h.textContent = t; }
@@ -1134,7 +1147,7 @@ function _stPickDecide() {
   var wrap = s.cell.closest('.im-rs-strips'); if (wrap) wrap.classList.add('st-decided');   // and the ✕ / clock / ✓ go: just "moved from here to here"
   _stPickArrow();
   _stPickButtons();
-  var c = document.getElementById('imRsConfirm'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'end' });   // the rest is under the weeks
+  _stPickToConfirm();   // the rest is under the weeks
 }
 function _stPickMovedClear() {
   var mv = document.getElementById('imRsMoved'); if (mv) mv.innerHTML = '';
