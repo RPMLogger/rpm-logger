@@ -91,8 +91,13 @@ function _trAcceptedCard(a) {
           'data-tip="Asks first.\nCard goes back to Inquiries undecided.\nNothing is sent.\n(Not in Email list.)" data-tip-wrap>' + _TR_BACK_LABEL + '</button>' +
         // No Delete here (removed 2026-09-24): deleting a real person shrinks
         // the inquiry counts and loses their history. Someone who went quiet
-        // goes Move to Inquiries, then No reply. Test inquiries: delete the column
-        // in the sheet by hand.
+        // gets Went quiet or Found teacher (2026-12-14): both say what THEY did.
+        // No reply on the Inquiries tab means the opposite, that I never
+        // answered. Test inquiries: delete the column in the sheet by hand.
+        '<button class="link-btn tr-close-btn" onclick="_trCloseInitiate(\'' + em + '\',' + (a.col || 0) + ',\'quiet\', this)" ' +
+          'data-tip="Instant.\nYou wrote, they never answered.\nCard disappears right away.\nNothing is sent.\nSaved in a future use Email list.\nStays in Inquiry Archive." data-tip-wrap>Went quiet</button>' +
+        '<button class="link-btn tr-close-btn" onclick="_trCloseInitiate(\'' + em + '\',' + (a.col || 0) + ',\'other\', this)" ' +
+          'data-tip="Instant.\nThey found another teacher.\nCard disappears right away.\nNothing is sent.\nSaved in a future use Email list.\nStays in Inquiry Archive." data-tip-wrap>Found teacher</button>' +
         // ONE door to the conversation (user, 2026-12-08): Email/Text until the
         // first message goes either way, then it turns into Thread.
         _trConvBtnHtml(a) +
@@ -140,6 +145,30 @@ function _trReopen(email, col, btn) {
       if (btn) { btn.disabled = false; btn.innerHTML = _TR_BACK_LABEL; }
       rpmToast('fail', 'Unsuccessful', 'could not reach Google');
     });
+}
+
+// Went quiet / Found teacher: off Initiate in one click, like No reply on an
+// Inquiries card. The backend keeps the dates for Intake Analysis → Answer Times.
+function _trCloseInitiate(email, col, how, btn) {
+  var url = getScriptUrl();
+  if (!url || !email) return;
+  var card = btn && btn.closest('.inq-dcard');
+  var was = btn ? btn.textContent : '';
+  var all = card ? card.querySelectorAll('.inq-acts button') : [];
+  function busy(on) {
+    if (card) card.classList.toggle('inq-busy', on);
+    all.forEach(function (b) { b.disabled = on; });
+    if (btn) btn.textContent = on ? 'Saving\u2026' : was;
+  }
+  busy(true);
+  fetch(url + '?action=closeInitiate&how=' + how + '&email=' + encodeURIComponent(email) + '&col=' + encodeURIComponent(col || ''))
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || !d.success) { busy(false); rpmToast('fail', 'Unsuccessful', (d && d.message) || ''); return; }
+      // Success says nothing: the card leaves Initiate.
+      _trLoadAccepted();
+    })
+    .catch(function () { busy(false); rpmToast('fail', 'Unsuccessful', 'could not reach Google'); });
 }
 
 // ── First contact composer ───────────────────────────────────────────────────

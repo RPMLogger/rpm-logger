@@ -7480,3 +7480,14 @@ html body #ctOverlay .ct-mconf-tool .pg-check { width: 12px; height: 12px; }
 html body #ctOverlay.ct-tool-on .ann-conf-list .db-check { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpolyline points='5,17 12,24 27,8' fill='none' stroke='%23000' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolyline points='5,17 12,24 27,8' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 12 24, pointer; }
 html body #ctOverlay.ct-tool-on .ann-conf-list .db-check:not(.on) { color: var(--t-bright); }
 html body #ctOverlay .ann-conf-list .db-check.ct-saving { opacity: .45; pointer-events: none; }
+
+/* Intake Analysis → Answer Times (user, 2026-12-14): one line per person, the tab's own row type in five columns */
+html body #tab-trialanalysis .ia-ans-wrap { margin-top: 30px; }   /* the gap the headings above it have */
+html body #tab-trialanalysis .ia-ans-wrap .rv-card { max-width: 760px; }
+html body #tab-trialanalysis .ia-ans { display: grid; grid-template-columns: minmax(0, 1.5fr) 84px 96px 88px minmax(0, 1.8fr); align-items: center; column-gap: 12px; min-height: 25px; font-family: "DM Mono", monospace; font-size: 11px; color: var(--t-normal); }
+html body #tab-trialanalysis .ia-ans-n { letter-spacing: 1px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #tab-trialanalysis .ia-ans-head { color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+/* Who Applies: the small grey title over each set of lines in its card */
+html body #tab-trialanalysis .ia-sub { margin: 16px 0 4px; font-family: "DM Mono", monospace; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+html body #tab-trialanalysis .ia-sub:first-child { margin-top: 0; }
+html body #tab-trialanalysis .ia-sub span { margin-left: 12px; letter-spacing: 0; text-transform: none; color: var(--t-faint); }
