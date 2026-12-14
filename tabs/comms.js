@@ -426,6 +426,7 @@ function commsPaintPane(jump) {
   if (input) input.style.visibility = d && !d.archived ? "" : "hidden";
   if (mark) mark.style.display = d && !d.archived && commsOpenInThread(d).length ? "" : "none";
   if (d && d.archived) to.textContent += " · Archived";
+  if (d && d.intake && !commsOnDraft && typeof icHow === "function" && icHow(d.fromNumber)) to.textContent += " · " + icHow(d.fromNumber);   // closed, and they wrote back (2026-12-14)
   if (head) head.style.visibility = d ? "" : "hidden";   // clean right side until a click (user, 2026-11-09)
   if (!d) { th.innerHTML = ""; return; }
   var atBottom = th.scrollHeight - th.scrollTop - th.clientHeight < 40;

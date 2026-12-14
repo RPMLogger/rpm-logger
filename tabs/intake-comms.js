@@ -16,6 +16,13 @@
 //
 // Nothing new on the backend: getTrialAccepted + getTrialStage give the
 // people, getFirstContactThreads their emails.
+//
+// People I closed (user, 2026-12-14): Went quiet, Found another teacher, Maybe,
+// No, No reply, a trial that didn't continue. They are in nobody's list until
+// they write back, then they join this one with their whole conversation and
+// why they were closed beside the name. No time limit. getClosedReplies
+// (RPM_PastIntake.js) sends only those who wrote. Read once when the portal
+// opens and every 15 minutes, so the Home lights know too.
 
 var icMode = false;      // the page on screen is in intake mode
 var icNext = false;      // the next initCommsTab / initEmailsTab opens in intake mode
@@ -23,6 +30,7 @@ var icPeople = null;     // [{ name, email, number, stage }], null until loaded
 var icByPhone = {};      // 10-digit phone → person
 var icLoadedAt = 0;
 var icLoading = null;    // the load in flight (a Promise)
+var icPast = [];         // closed people who wrote back (getClosedReplies)
 
 // The nav item and the Texts / Emails switch come here.
 function icOpen(tab) {
@@ -70,18 +78,20 @@ function icLoadPeople(done) {
   if (icPeople && Date.now() - icLoadedAt < 120000) { if (done) done(); return; }
   if (!icLoading) {
     var get = function (a) { return fetch(url + "?action=" + a).then(function (r) { return r.json(); }).catch(function () { return null; }); };
-    icLoading = Promise.all([get("getTrialAccepted"), get("getTrialStage")]).then(function (r) {
+    icLoading = Promise.all([get("getTrialAccepted"), get("getTrialStage"), get("getClosedReplies")]).then(function (r) {
       icLoading = null;
       if (!r[0] || !r[0].success) return;   // keep what we had
       var list = [], seen = {};
+      if (r[2] && r[2].success) icPast = r[2].people || [];   // didn't load: keep what we had
       var add = function (a, stage) {
         var em = String(a.email || "").toLowerCase();
         if (!em || seen[em]) return;
         seen[em] = true;
-        list.push({ name: a.name || a.email, email: em, number: a.phone ? "+1" + icPhoneKey(a.phone) : "", stage: stage });
+        list.push({ name: a.name || a.email, email: em, number: a.phone ? "+1" + icPhoneKey(a.phone) : "", stage: stage, how: a.how || "" });
       };
       (r[0].accepted || []).forEach(function (a) { add(a, "initiate"); });
       ((r[1] && r[1].success && r[1].booked) || []).forEach(function (a) { add(a, "trial"); });
+      icPast.forEach(function (a) { add(a, "closed"); });
       icPeople = list;
       icLoadedAt = Date.now();
       icByPhone = {};
@@ -93,6 +103,21 @@ function icLoadPeople(done) {
     if (done) done();
   });
 }
+
+// Why this person was closed ("Went quiet"), "" for everyone else.
+function icHow(number) {
+  var p = icByPhone[icPhoneKey(number)];
+  return p && p.how ? p.how : "";
+}
+
+// Their emails I haven't answered or opened: lights the Intake light on Home.
+function icPastEmailWaits() {
+  var seen = icSeen();
+  return icPast.some(function (a) { return icThreadRow(a.email, a, { name: a.name, how: a.how }, seen).isNew; });
+}
+
+setTimeout(function () { icLoadPeople(); }, 15000);
+setInterval(function () { if (!document.hidden) icLoadPeople(); }, 15 * 60 * 1000);
 
 // Tag each text with the intake person it belongs to (m.intake = name).
 // Students keep their own tag; they never count as intake.
@@ -184,6 +209,34 @@ function icTs(date, time) {
 // conversation shape (tabs/emails.js). The row is the newest email. New = one
 // of theirs written after my last email and not opened here yet; a Gmail
 // reaction (🎸) is never New. Their ids stay email|time|index, so marks carry over.
+//
+// icThreadRow builds one row from a thread { threadId, messages }. A closed
+// person's emails carry their own ts: it can be another year's.
+function icThreadRow(em, t, p, seen) {
+  var all = t.messages || [], lastMine = 0, msgs = [];
+  var tsOf = function (m) { return m.ts || icTs(m.date, m.time); };
+  all.forEach(function (m) { if (!m.sms && m.fromMe) lastMine = Math.max(lastMine, tsOf(m)); });
+  all.forEach(function (m, i) {
+    if (m.sms) return;
+    var ts = tsOf(m), id = em + "|" + ts + "|" + i;
+    var form = typeof _trIsFormEmail === "function" && _trIsFormEmail(m);   // their form, not an email from them
+    msgs.push({
+      id: id, mine: !!m.fromMe, ts: ts, date: m.date, time: m.time, form: form,
+      text: m.reaction ? "" : String(m.text || "").trim(), reaction: m.reaction || "",
+      isNew: !m.fromMe && !m.reaction && !form && ts > lastMine && !seen[id]
+    });
+  });
+  if (!msgs.length) return { isNew: false, msgs: msgs };
+  var last = msgs[msgs.length - 1];
+  return {
+    id: em, thread: t.threadId || "", name: p.name, from: p.name, email: em,
+    subject: p.how || (p.stage === "trial" ? "Trial lesson" : "First contact"),
+    snippet: last.form ? "Form submitted" : last.reaction ? "Reacted " + last.reaction + " to your email"
+      : (last.mine ? "You: " : "") + last.text.replace(/\s+/g, " ").slice(0, 140),
+    date: last.date, time: last.time, ts: last.ts, isNew: msgs.some(function (x) { return x.isNew; }), msgs: msgs
+  };
+}
+
 function icFetchEmails() {
   var url = getScriptUrl();
   return new Promise(function (res, rej) {
@@ -194,32 +247,14 @@ function icFetchEmails() {
           if (!data || !data.success) throw new Error((data && data.message) || "No answer");
           var seen = icSeen(), rows = [], byEmail = {}, nNew = 0;
           (icPeople || []).forEach(function (p) { byEmail[p.email] = p; });
-          Object.keys(data.threads || {}).forEach(function (em) {
-            var t = data.threads[em], p = byEmail[em.toLowerCase()];
-            if (!p) return;
-            var all = t.messages || [], lastMine = 0, msgs = [];
-            all.forEach(function (m) { if (!m.sms && m.fromMe) lastMine = Math.max(lastMine, icTs(m.date, m.time)); });
-            all.forEach(function (m, i) {
-              if (m.sms) return;
-              var ts = icTs(m.date, m.time), id = em + "|" + ts + "|" + i;
-              var form = typeof _trIsFormEmail === "function" && _trIsFormEmail(m);   // their form, not an email from them
-              msgs.push({
-                id: id, mine: !!m.fromMe, ts: ts, date: m.date, time: m.time, form: form,
-                text: m.reaction ? "" : String(m.text || "").trim(), reaction: m.reaction || "",
-                isNew: !m.fromMe && !m.reaction && !form && ts > lastMine && !seen[id]
-              });
-            });
-            if (!msgs.length) return;
-            var last = msgs[msgs.length - 1], n = msgs.filter(function (x) { return x.isNew; }).length;
-            nNew += n;
-            rows.push({
-              id: em, thread: t.threadId || "", name: p.name, from: p.name, email: em,
-              subject: p.stage === "trial" ? "Trial lesson" : "First contact",
-              snippet: last.form ? "Form submitted" : last.reaction ? "Reacted " + last.reaction + " to your email"
-                : (last.mine ? "You: " : "") + last.text.replace(/\s+/g, " ").slice(0, 140),
-              date: last.date, time: last.time, ts: last.ts, isNew: n > 0, msgs: msgs
-            });
-          });
+          var take = function (em, t) {
+            var p = byEmail[em.toLowerCase()], row = p && icThreadRow(em, t, p, seen);
+            if (!row || !row.msgs.length) return;
+            nNew += row.msgs.filter(function (x) { return x.isNew; }).length;
+            rows.push(row);
+          };
+          Object.keys(data.threads || {}).forEach(function (em) { take(em, data.threads[em]); });
+          icPast.forEach(function (a) { if (!(data.threads || {})[a.email]) take(a.email, a); });   // closed, and they wrote back
           rows.sort(function (a, b) { return b.ts - a.ts; });
           var n = document.getElementById("emIcN");
           if (n) n.textContent = nNew || "";

@@ -16,7 +16,7 @@
 var MR_LIGHTS = [
   // Inq. first, Texts last (user, 2026-11-15)
   { grp: 'Intake', items: [
-    { k: 'inq', cap: 'Inquiries', tip: 'Opens Inquiries.\nLit while a new application came in.' } ] },
+    { k: 'inq', cap: 'Inquiries', tip: 'Opens Inquiries.\nLit while a new application came in,\nor someone you closed emailed back.' } ] },
   { grp: 'Emails', items: [
     { k: 'stu-email', cap: 'Student', tip: 'Opens Emails, Students.\nLit while a student email is new.' },
     { k: 'gbus', cap: 'G Business', tip: 'Opens Emails, G Business.\nLit while a G Business email is new.' } ] },
@@ -55,6 +55,9 @@ function _mrTextWaits(m) {
   return !m.scam && m.source !== 'out' && !m.responded && !(typeof commsReaction === 'function' && commsReaction(m));
 }
 
+// Someone I closed (Went quiet, Maybe, …) emailed back (user, 2026-12-14). Their texts light Others.
+function _mrPastEmail() { return typeof icPastEmailWaits === 'function' && icPastEmailWaits(); }
+
 function _mrState() {
   var msgs = typeof commsMessages !== 'undefined' ? commsMessages : [];
   var em = typeof _emCounts !== 'undefined' ? _emCounts : null;
@@ -63,7 +66,7 @@ function _mrState() {
     'others': msgs.some(function (m) { return !m.student && _mrTextWaits(m); }),
     'stu-email': !!(em && em.students > 0),
     'gbus': !!(em && em.gbusiness > 0),
-    'inq': _mrBadgeOn('inqBadge'),
+    'inq': _mrBadgeOn('inqBadge') || _mrPastEmail(),
     'payments': (typeof _payUnmatched !== 'undefined' ? _payUnmatched : 0) > 0 || _mrOwes3(),
     'financial': _mrBadgeOn('finNavBadge'),
     'logs': _mrSync(),
@@ -73,6 +76,11 @@ function _mrState() {
 
 function msgRackOpen(k) {
   if (k === 'stu-text') { switchTab('comms'); return; }
+  if (k === 'others' && typeof icOpen === 'function') {   // only intake people wait: their list, not Others
+    var w = (typeof commsMessages !== 'undefined' ? commsMessages : []).filter(function (m) { return !m.student && _mrTextWaits(m); });
+    if (w.length && w.every(function (m) { return m.intake; })) { icOpen('comms'); return; }
+  }
+  if (k === 'inq' && !_mrBadgeOn('inqBadge') && _mrPastEmail()) { _emKey = 'intake'; icOpen('emails'); return; }
   if (k === 'others') { switchTab('comms'); if (typeof commsShowOthers === 'function') commsShowOthers(true, true); return; }
   if (k === 'stu-email') { _emKey = 'students'; switchTab('emails'); return; }
   if (k === 'gbus') { _emKey = 'gbusiness'; switchTab('emails'); return; }
