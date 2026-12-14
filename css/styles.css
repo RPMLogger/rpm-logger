@@ -34,6 +34,13 @@
   --focus:       oklch(0.5 0.006 81);   /* focus ring: one step dimmer than --muted (user, 2026-11-20; was var(--muted), before that dimmed amber #7a5a18) */
 }
 
+/* ═══ SCREEN LIGHT (user, 2026-12-13): the portal was designed with the Studio Display at 600 nits; the screen now runs
+   at 450 and it looked dull, "like behind a veil". Every pixel gives off 650/450 = 1.44x the light (650 = the user's pick
+   in the preview), so text, boxes, colours and pictures keep their relation to each other. The colours in the code stay
+   the design values: keep picking them as before, this sits on top of the whole page. The table = that multiplication done on
+   linear light, 52 points. Other screen brightness: new table. Delete this rule to undo (or git tag before-lift). ═══ */
+html { filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeComponentTransfer%3E%3CfeFuncR type='table' tableValues='0 0.0283 0.0548 0.0777 0.1005 0.1234 0.1462 0.1691 0.1919 0.2148 0.2377 0.2605 0.2834 0.3062 0.3291 0.3519 0.3748 0.3976 0.4205 0.4433 0.4662 0.4891 0.5119 0.5348 0.5576 0.5805 0.6033 0.6262 0.649 0.6719 0.6947 0.7176 0.7405 0.7633 0.7862 0.809 0.8319 0.8547 0.8776 0.9004 0.9233 0.9461 0.969 0.9919 1 1 1 1 1 1 1 1'/%3E%3CfeFuncG type='table' tableValues='0 0.0283 0.0548 0.0777 0.1005 0.1234 0.1462 0.1691 0.1919 0.2148 0.2377 0.2605 0.2834 0.3062 0.3291 0.3519 0.3748 0.3976 0.4205 0.4433 0.4662 0.4891 0.5119 0.5348 0.5576 0.5805 0.6033 0.6262 0.649 0.6719 0.6947 0.7176 0.7405 0.7633 0.7862 0.809 0.8319 0.8547 0.8776 0.9004 0.9233 0.9461 0.969 0.9919 1 1 1 1 1 1 1 1'/%3E%3CfeFuncB type='table' tableValues='0 0.0283 0.0548 0.0777 0.1005 0.1234 0.1462 0.1691 0.1919 0.2148 0.2377 0.2605 0.2834 0.3062 0.3291 0.3519 0.3748 0.3976 0.4205 0.4433 0.4662 0.4891 0.5119 0.5348 0.5576 0.5805 0.6033 0.6262 0.649 0.6719 0.6947 0.7176 0.7405 0.7633 0.7862 0.809 0.8319 0.8547 0.8776 0.9004 0.9233 0.9461 0.969 0.9919 1 1 1 1 1 1 1 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3C/svg%3E#f"); }
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
