@@ -242,10 +242,16 @@ body.sb-open .tabs { transform: none; }
   font-size: 9px; letter-spacing: 1px; text-transform: uppercase;   /* tabs under a heading: smaller than it (user, 2026-12-13; was 10px) */
   cursor: pointer; transition: all 0.2s; white-space: nowrap;
 }
-/* The main tabs at the top (no heading over them): as big as the headings (user, 2026-12-13) */
-html body .tabs > .tab-btn:is([data-tab=home], [data-tab=today], [data-tab=import], [data-tab=report], [data-tab=payments], [data-tab=audit], [data-tab=dropbox], [data-tab=general]) { font-size: 12px; }
+/* The main tabs at the top (no heading over them): same size and brightness as the headings (user, 2026-12-13) */
+html body .tabs > .tab-btn:is([data-tab=home], [data-tab=today]) { font-size: 11px; color: var(--t-text); }
 .tab-btn:hover:where(:not(:disabled)) { color: var(--text); background: var(--surface2); }
 .tab-btn.active { background: var(--accent); color: var(--text); }
+/* ↑ ↓ in the open menu: the red moves to the row the arrows are on (user, 2026-12-13; index.html sbKeyMark) */
+html body .tabs.sb-keys .tab-btn { transition: none; }
+html body .tabs.sb-keys .tab-btn.active:not(.sb-key, .nav-toggle) { background: transparent; }
+html body .tabs.sb-keys .tab-btn.active:not(.sb-key, .nav-toggle) .inq-badge { background: var(--accent); }
+html body .tabs .tab-btn.tab-btn.sb-key { background: var(--accent); color: var(--text); }
+html body .tabs .tab-btn.sb-key .inq-badge { background: var(--text); }
 .tabs .inq-badge { margin-left: auto; }   /* alert dots at the right end of the row */
 /* Right-aligned, scrollbar on the left (user, 2026-10-27): rtl moves the scrollbar,
    the children go back to ltr; the alert dot sits just left of its name. */
@@ -260,16 +266,16 @@ html body .tabs > .tab-btn:is([data-tab=home], [data-tab=today], [data-tab=impor
 .nav-toggle,
 .nav-toggle.active,
 .nav-toggle:hover:where(:not(:disabled)) {
-  pointer-events: none; background: none; color: var(--t-faint);
-  font-size: 12px; letter-spacing: 1px; padding: 18px 10px 6px;   /* headings bigger than their tabs (user, 2026-12-13; was 9px) */
+  pointer-events: none; background: none; color: var(--t-text);
+  font-size: 11px; letter-spacing: 1px; padding: 18px 10px 6px;   /* headings bigger and brighter than their tabs (user, 2026-12-13; was 9px, faint) */
 }
 .nav-toggle.has-new::after { display: none; }   /* the tabs under it carry their own dots */
 
 /* Headings for the loose tabs: drawn above the first tab of the group */
-.tabs .sb-h { margin-top: 41px; position: relative; overflow: visible; }
+.tabs .sb-h { margin-top: 39px; position: relative; overflow: visible; }
 .tabs .sb-h::before {
-  content: attr(data-h); position: absolute; right: 10px; top: -23px;
-  font-size: 12px; letter-spacing: 1px; color: var(--t-faint); pointer-events: none;
+  content: attr(data-h); position: absolute; right: 10px; top: -21px;
+  font-size: 11px; letter-spacing: 1px; color: var(--t-text); pointer-events: none;
 }
 
 /* Coming Soon stays a flyout at the bottom */
@@ -285,24 +291,25 @@ html body .tabs > .tab-btn:is([data-tab=home], [data-tab=today], [data-tab=impor
 /* Group order */
 .tabs > [data-tab=home]        { order: 0; }
 .tabs > [data-tab=today]       { order: 1; }
-.tabs > [data-tab=import]      { order: 2; }
-.tabs > [data-tab=payments]    { order: 3; }
-.tabs > [data-tab=audit]       { order: 3; }   /* after Payments (same order, DOM order breaks the tie) */
+.tabs > [data-tab=notes]       { order: 1; }   /* NOTES, first section (user, 2026-12-13; was OTHER, near the bottom) */
+.tabs > [data-tab=todo]        { order: 2; }
+/* Tabs are A-Z inside every section (user, 2026-12-13); the first one carries the heading (sb-h in index.html) */
+.tabs > [data-tab=audit]       { order: 3; }   /* SYSTEM */
 .tabs > [data-tab=dropbox]     { order: 4; }
-.tabs > [data-tab=general]     { order: 5; }
+.tabs > [data-tab=financial2]  { order: 5; }
+.tabs > [data-tab=import]      { order: 6; }
+.tabs > [data-tab=payments]    { order: 7; }
 .tabs > .sb-cal                { order: 10; }
 .tabs > .sb-intake             { order: 20; }
 .tabs > [data-tab=comms]       { order: 30; }
+.tabs > [data-tab=emails]      { order: 31; }   /* under Comms (2026-12-13; had no order, so it sat up with Home) */
 
 .tabs > [data-tab=gbusiness]   { order: 32; }
 .tabs > [data-tab=reviews]     { order: 33; }
-.tabs > [data-tab=financial2]  { order: 40; }
 .tabs > [data-tab=holidays]    { order: 41; }
 .tabs > [data-tab=ending]      { order: 42; }
 .tabs > .sb-data               { order: 50; }
 .tabs > .sb-vac                { order: 60; }
-.tabs > [data-tab=todo]        { order: 70; }
-.tabs > [data-tab=notes]       { order: 71; }
 .tabs > [data-tab=sheets]      { order: 72; }
 .tabs > .sb-soon               { order: 99; }
 .tabs > .sb-arch               { order: 80; }    /* Archive ▾ after OTHER: Past Students + Past Trips (user, 2026-11-25; Archive was a loose tab at 72, Trip History had no order and sat at the top) */
@@ -650,7 +657,7 @@ body.sb-open .sb-scrim { opacity: 1; pointer-events: auto; }
 /* ─── INQUIRIES ───────────────────────────────────────────────────────────── */
 .inq-new { margin-left: 8px; padding: 1px 6px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
 /* Tab alerts are a plain dot like Intake ▾ (user, 2026-10-24), no count shown. */
-.inq-badge { display: inline-block; width: 6px; height: 6px; padding: 0; margin-left: 5px; border-radius: 50%; background: var(--accent); font-size: 0; line-height: 0; overflow: hidden; vertical-align: middle; }
+.inq-badge { display: inline-block; width: 4px; height: 4px; padding: 0; margin-left: 5px; border-radius: 50%; background: var(--accent); font-size: 0; line-height: 0; overflow: hidden; vertical-align: middle; }   /* the menu dots: portal red again (user, 2026-12-13; were amber; 4px, was 6) */
 .tab-btn.active .inq-badge { background: var(--text); }
 .inq-card  { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; position: relative; }
 .inq-card.unread { border-left: 3px solid var(--accent); }
@@ -4901,8 +4908,6 @@ html body .container :is(.im-card, .incoming-card, .slc-scard, .inq-dcard, .en-c
 #importBody .im-goals-box .gl-none { padding-left: 0; }
 .cm-msgr .cm-none { text-transform: uppercase; }
 
-/* ☰ Comms row red with the COMMS button on Home's rack while a new text waits (tabs/comms.js commsKnobLit, 2026-11-07) */
-.tabs .tab-btn.cm-new:not(.active) { color: var(--accent); }
 
 /* Home's rack (user, 2026-11-07): the Calendar's second rack unit (tabs/calendar.js .cal-bar2) under the amp head:
    the box look (grain, the amp's double border), one small screw each side (user, 2026-11-07: was four full-size + two knobs), the grille, no buttons yet. Only while Home is open.
@@ -6088,11 +6093,10 @@ html body :is(#imMailWin .im-copy.copied, #imMailWin .im-copy.copied .im-copy-b,
 /* 4: Lessons card to-do steps amber (waiting, not overdue); unlogged past lesson cards stay red */
 html body :is(.im-step.todo, #importBody .im-card .im-steps:not(:has(.im-today-tag, .nolog, .im-missing, .im-logged-tag)) .im-step.todo, #_a#_b#_c#_d) { color: color-mix(in srgb, var(--accent2) 70%, transparent); border-color: color-mix(in srgb, var(--accent2) 55%, transparent); background: color-mix(in srgb, var(--accent2) 7%, transparent); }
 html body :is(.im-step.todo, #importBody .im-card .im-steps:not(:has(.im-today-tag, .nolog, .im-missing, .im-logged-tag)) .im-step.todo, #_a#_b#_c#_d):hover:where(:not(:disabled)) { border-color: var(--accent2); background: color-mix(in srgb, var(--accent2) 16%, transparent); }
-/* 5: new / unread = needs your eye = amber (Inquiries NEW badge + dot + unread edge, Comms waiting dot, Comms nav label) */
+/* 5: new / unread = needs your eye = amber (Inquiries NEW badge + dot + unread edge, Comms waiting dot; the menu's Comms word is plain grey, only its dot shows, user 2026-12-13) */
 html body :is(.inq-new, #_a#_b#_c) { background: var(--accent2); color: #1a1a1a; }
-html body :is(.inq-badge, .cm-srow.cm-wait .cm-dot, .cm-conv.cm-wait .cm-dot, #_a#_b#_c) { background: var(--accent2); }
+html body :is(.cm-srow.cm-wait .cm-dot, .cm-conv.cm-wait .cm-dot, #_a#_b#_c) { background: var(--accent2); }
 html body :is(.inq-card.unread, #_a#_b#_c) { border-left-color: var(--accent2); }
-html body :is(.tabs .tab-btn.cm-new:not(.active), #_a#_b#_c) { color: color-mix(in srgb, var(--accent2) 70%, transparent); }
 /* 6: decorative red card edges grey like every card; status edges (overdue, unlogged, ok, bad) keep theirs (plain selectors on purpose: any status class outranks these) */
 .inq-dcard { border-left-color: #353535; }
 .ts-card, .tv-rv-card { border-left-color: #353535; }

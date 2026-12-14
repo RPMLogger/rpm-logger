@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Red Pick Music — Lesson Portal</title>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;500&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=1602">
-  <link rel="stylesheet" href="css/goals.css?v=1602">
-  <link rel="stylesheet" href="css/lessontimer.css?v=1602">
-  <link rel="stylesheet" href="css/rack.css?v=1602">   <!-- THE RACK: trial on Lessons only (user, 2026-11-14), drawn by core/rack.js -->
-  <link rel="stylesheet" href="css/msgrack.css?v=1602">
+  <link rel="stylesheet" href="css/styles.css?v=1603">
+  <link rel="stylesheet" href="css/goals.css?v=1603">
+  <link rel="stylesheet" href="css/lessontimer.css?v=1603">
+  <link rel="stylesheet" href="css/rack.css?v=1603">   <!-- THE RACK: trial on Lessons only (user, 2026-11-14), drawn by core/rack.js -->
+  <link rel="stylesheet" href="css/msgrack.css?v=1603">
 </head>
 <body>
 <div class="container">
@@ -20,7 +20,7 @@
     <img src="img/portal-logo-grey.png" alt="Red Pick Music">   <!-- badge lettering grey, the portal text grey (user, 2026-11-08; white original = img/portal-logo.png) -->
     <div class="hdr-name">
       <!-- build number + gear above MUSIC, right-aligned with it (user, 2026-10-26) -->
-      <div class="hdr-top"><span class="hdr-build">Build <span id="buildNo">1602</span></span><button class="gear-btn hdr-gear" onclick="openSettings()" data-tip="Opens a window.&#10;Settings."><span class="hdr-gear-i"></span></button></div>
+      <div class="hdr-top"><span class="hdr-build">Build <span id="buildNo">1603</span></span><button class="gear-btn hdr-gear" onclick="openSettings()" data-tip="Opens a window.&#10;Settings."><span class="hdr-gear-i"></span></button></div>
       <div class="header-title">RED PICK MUSIC</div>
       <div class="header-sub">Guitar Lessons Portal</div>
     </div>
@@ -69,16 +69,16 @@
     <!-- Today first (2026-10-21, user). -->
     <!-- Dropbox is one tab (2026-10-22): Templates went, so no ▾ menu for Folders alone. -->
     <button class="tab-btn" data-tab="dropbox" onclick="switchTab('dropbox')">Dropbox</button>
-    <!-- Dashboard (2026-10-23, user): was General in the Data menu, now its own tab before it. Code id stays general. -->
-    <button class="tab-btn" data-tab="general" onclick="switchTab('general')">Dashboard</button>
     <div class="nav-drop sb-data">
       <button class="tab-btn nav-toggle" onclick="toggleNavMenu(event, this)">Data</button>
       <div class="nav-menu">
         <button class="tab-btn nav-item" data-tab="availability" onclick="switchTab('availability')">Availability</button>
+        <button class="tab-btn nav-item" data-tab="general" onclick="switchTab('general')">Dashboard</button>   <!-- back in Data (user, 2026-12-13; its own tab since 2026-10-23). Code id stays general. -->
+        <button class="tab-btn nav-item" data-tab="guitartypes" onclick="switchTab('guitartypes')">Guitar Types</button>   <!-- 2026-11-11; tabs/guitartypes.js -->
+        <button class="tab-btn nav-item" data-tab="usage" onclick="switchTab('usage')">Portal Usage</button>   <!-- 2026-11-09; tabs/usage.js -->
+        <button class="tab-btn nav-item" data-tab="report" onclick="switchTab('report')">Report</button>   <!-- 2026-11-16, tabs/report.js; into Data (user, 2026-12-13; was a top tab). The Day Clock rack's Report button opens it too. -->
         <button class="tab-btn nav-item" data-tab="skips" onclick="switchTab('skips')">Skips</button>
         <button class="tab-btn nav-item" data-tab="trialanalysis" onclick="switchTab('trialanalysis')">Trial Analysis</button>
-        <button class="tab-btn nav-item" data-tab="usage" onclick="switchTab('usage')">Portal Usage</button>   <!-- 2026-11-09; tabs/usage.js -->
-        <button class="tab-btn nav-item" data-tab="guitartypes" onclick="switchTab('guitartypes')">Guitar Types</button>   <!-- 2026-11-11; tabs/guitartypes.js -->
       </div>
     </div>
     <div class="nav-drop sb-vac">
@@ -100,27 +100,26 @@
       </div>
     </div>
     <button class="tab-btn" data-tab="import" onclick="switchTab('import')">Lessons</button>
-    <button class="tab-btn" data-tab="report" onclick="switchTab('report')">Report</button>   <!-- 2026-11-16: under Lessons; the Day Clock rack's Report button opens it too. tabs/report.js -->
     <!-- Payments its own tab, second (2026-10-14, was in the Audit menu). -->
     <button class="tab-btn" data-tab="payments" onclick="switchTab('payments')">Payments</button>
     <!-- Audit (2026-10-30, user): its own tab again, opens like Home with two red
          buttons, Audit lessons and Audit payments; Students and Payments link here. -->
-    <button class="tab-btn" data-tab="audit" onclick="switchTab('audit')">Audit</button>
+    <button class="tab-btn sb-h" data-h="SYSTEM" data-tab="audit" onclick="switchTab('audit')">Audit</button>   <!-- SYSTEM: Audit, Dropbox, Financial, Lessons, Payments (user, 2026-12-13; were top tabs) -->
     <!-- No Audit menu (2026-10-14): Payments is its own tab with Audit payments,
          Logs moved into Students as Audit lessons. -->
     <div class="nav-drop sb-intake">
       <button class="tab-btn nav-toggle" onclick="toggleNavMenu(event, this)">Intake</button>
       <div class="nav-menu">
-        <button class="tab-btn nav-item" data-tab="inquiries" onclick="switchTab('inquiries')">Inquiries<span class="inq-badge" id="inqBadge" style="display:none"></span></button>
         <button class="tab-btn nav-item" data-tab="initiate" onclick="switchTab('initiate')">Initiate</button>
-        <button class="tab-btn nav-item" data-tab="trial" onclick="switchTab('trial')">Trial Lesson</button>
+        <button class="tab-btn nav-item" data-tab="inquiries" onclick="switchTab('inquiries')">Inquiries<span class="inq-badge" id="inqBadge" style="display:none"></span></button>
         <button class="tab-btn nav-item" data-tab="intakecomms" onclick="icOpen('comms')">Intake Comms</button>   <!-- 2026-12-10: Comms + Emails pages in intake mode, Initiate + Trial people only. tabs/intake-comms.js -->
+        <button class="tab-btn nav-item" data-tab="trial" onclick="switchTab('trial')">Trial Lesson</button>
       </div>
     </div>
-    <button class="tab-btn sb-h" data-h="BUSINESS" data-tab="financial2" onclick="switchTab('financial2')">Financial<span class="inq-badge" id="finNavBadge" style="display:none">!</span></button>   <!-- the Accountant sheet (Financial 2, back 2026-10-23); the old two-link Financial tab is gone, its "!" health check lives here now -->
+    <button class="tab-btn" data-tab="financial2" onclick="switchTab('financial2')">Financial<span class="inq-badge" id="finNavBadge" style="display:none">!</span></button>   <!-- the Accountant sheet (Financial 2, back 2026-10-23); the old two-link Financial tab is gone, its "!" health check lives here now -->
 
 
-    <button class="tab-btn" data-tab="holidays" onclick="switchTab('holidays')">Holidays Alerts</button>
+    <button class="tab-btn sb-h" data-h="BUSINESS" data-tab="holidays" onclick="switchTab('holidays')">Holidays Alerts</button>
     <button class="tab-btn" data-tab="reviews" onclick="switchTab('reviews')">Reviews</button>   <!-- out of Coming Soon (2026-10-21): ended students' goodbye reviews, tabs/reviews.js -->
     <button class="tab-btn" data-tab="ending" onclick="switchTab('ending')">Terminate</button>
     <button class="tab-btn sb-h" data-h="MESSAGES" data-tab="comms" onclick="switchTab('comms')">Comms<span class="inq-badge" id="commsNavBadge" style="display:none"></span></button>
@@ -137,8 +136,8 @@
         <button class="tab-btn nav-item" data-tab="zoom" onclick="switchTab('zoom')">Zoom</button>
       </div>
     </div>
-    <button class="tab-btn sb-h" data-h="OTHER" data-tab="todo" onclick="switchTab('todo')">To-Do</button>
-    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">Notes</button>
+    <button class="tab-btn" data-tab="todo" onclick="switchTab('todo')">To-Do</button>
+    <button class="tab-btn sb-h" data-h="NOTES" data-tab="notes" onclick="switchTab('notes')">Notes</button>
     <!-- Archive ▾ (user, 2026-11-25): its own section after OTHER: Past Students (tabs/archive.js, was the Archive tab) + Past Trips (tabs/triphistory.js, was Trip History) -->
     <div class="nav-drop sb-arch">
       <button class="tab-btn nav-toggle" onclick="toggleNavMenu(event, this)">Archive</button>
@@ -959,63 +958,63 @@
 </div>
 
 <!-- ─── CORE (load first) ─────────────────────────────────────────────────── -->
-<script src="core/state.js?v=1602"></script>
-<script src="core/storage.js?v=1602"></script>
-<script src="core/utils.js?v=1602"></script>
-<script src="core/dialog.js?v=1602"></script>
-<script src="core/api.js?v=1602"></script>
-<script src="core/secalert.js?v=1602"></script>
-<script src="core/magnifier.js?v=1602"></script>
-<script src="core/privacy.js?v=1602"></script>
-<script src="core/nav.js?v=1602"></script>
-<script src="core/rackscreen.js?v=1602"></script>
-<script src="core/msgrack.js?v=1602"></script>
+<script src="core/state.js?v=1603"></script>
+<script src="core/storage.js?v=1603"></script>
+<script src="core/utils.js?v=1603"></script>
+<script src="core/dialog.js?v=1603"></script>
+<script src="core/api.js?v=1603"></script>
+<script src="core/secalert.js?v=1603"></script>
+<script src="core/magnifier.js?v=1603"></script>
+<script src="core/privacy.js?v=1603"></script>
+<script src="core/nav.js?v=1603"></script>
+<script src="core/rackscreen.js?v=1603"></script>
+<script src="core/msgrack.js?v=1603"></script>
 
 <!-- ─── TABS ─────────────────────────────────────────────────────────────── -->
-<script src="tabs/icons.js?v=1602"></script>
-<script src="tabs/lessons.js?v=1602"></script>
-<script src="tabs/payments.js?v=1602"></script>
-<script src="tabs/general.js?v=1602"></script>
-<script src="tabs/financial.js?v=1602"></script>
-<script src="tabs/inquiries.js?v=1602"></script>
-<script src="tabs/inqarchive.js?v=1602"></script>
-<script src="tabs/comms.js?v=1602"></script>
-<script src="tabs/announce.js?v=1602"></script>
-<script src="tabs/notes.js?v=1602"></script>
-<script src="tabs/todo.js?v=1602"></script>
-<script src="tabs/availability.js?v=1602"></script>
-<script src="tabs/travel.js?v=1602"></script>
-<script src="tabs/tripsummary.js?v=1602"></script>
-<script src="tabs/triphistory.js?v=1602"></script>
-<script src="tabs/skips.js?v=1602"></script>
-<script src="tabs/student.js?v=1602"></script>
-<script src="tabs/ctrl.js?v=1602"></script>
-<script src="tabs/emails.js?v=1602"></script>
-<script src="tabs/intake-comms.js?v=1602"></script>
-<script src="tabs/dropbox.js?v=1602"></script>
-<script src="tabs/import.js?v=1602"></script>
-<script src="tabs/today.js?v=1602"></script>
-<script src="tabs/home.js?v=1602"></script>
-<script src="tabs/trial.js?v=1602"></script>
-<script src="tabs/ending.js?v=1602"></script>
-<script src="tabs/reviews.js?v=1602"></script>
-<script src="tabs/financial2.js?v=1602"></script>
-<script src="tabs/calendar.js?v=1602"></script>
-<script src="tabs/fixedcal.js?v=1602"></script>
-<script src="tabs/slotchange.js?v=1602"></script>
-<script src="tabs/holidays.js?v=1602"></script>
-<script src="tabs/archive.js?v=1602"></script>
-<script src="tabs/texttemplates.js?v=1602"></script>   <!-- text templates, opened from Comms ▸ Templates ▾ (2026-11-05) -->
-<script src="tabs/goals.js?v=1602"></script>
-<script src="tabs/schednotes.js?v=1602"></script>
-<script src="tabs/logtimer.js?v=1602"></script>
-<script src="core/usage.js?v=1602"></script>
-<script src="core/rack.js?v=1602"></script>
-<script src="tabs/usage.js?v=1602"></script>
-<script src="tabs/guitartypes.js?v=1602"></script>
-<script src="tabs/lessontimer.js?v=1602"></script>
-<script src="tabs/dayclock.js?v=1602"></script>
-<script src="tabs/report.js?v=1602"></script>
+<script src="tabs/icons.js?v=1603"></script>
+<script src="tabs/lessons.js?v=1603"></script>
+<script src="tabs/payments.js?v=1603"></script>
+<script src="tabs/general.js?v=1603"></script>
+<script src="tabs/financial.js?v=1603"></script>
+<script src="tabs/inquiries.js?v=1603"></script>
+<script src="tabs/inqarchive.js?v=1603"></script>
+<script src="tabs/comms.js?v=1603"></script>
+<script src="tabs/announce.js?v=1603"></script>
+<script src="tabs/notes.js?v=1603"></script>
+<script src="tabs/todo.js?v=1603"></script>
+<script src="tabs/availability.js?v=1603"></script>
+<script src="tabs/travel.js?v=1603"></script>
+<script src="tabs/tripsummary.js?v=1603"></script>
+<script src="tabs/triphistory.js?v=1603"></script>
+<script src="tabs/skips.js?v=1603"></script>
+<script src="tabs/student.js?v=1603"></script>
+<script src="tabs/ctrl.js?v=1603"></script>
+<script src="tabs/emails.js?v=1603"></script>
+<script src="tabs/intake-comms.js?v=1603"></script>
+<script src="tabs/dropbox.js?v=1603"></script>
+<script src="tabs/import.js?v=1603"></script>
+<script src="tabs/today.js?v=1603"></script>
+<script src="tabs/home.js?v=1603"></script>
+<script src="tabs/trial.js?v=1603"></script>
+<script src="tabs/ending.js?v=1603"></script>
+<script src="tabs/reviews.js?v=1603"></script>
+<script src="tabs/financial2.js?v=1603"></script>
+<script src="tabs/calendar.js?v=1603"></script>
+<script src="tabs/fixedcal.js?v=1603"></script>
+<script src="tabs/slotchange.js?v=1603"></script>
+<script src="tabs/holidays.js?v=1603"></script>
+<script src="tabs/archive.js?v=1603"></script>
+<script src="tabs/texttemplates.js?v=1603"></script>   <!-- text templates, opened from Comms ▸ Templates ▾ (2026-11-05) -->
+<script src="tabs/goals.js?v=1603"></script>
+<script src="tabs/schednotes.js?v=1603"></script>
+<script src="tabs/logtimer.js?v=1603"></script>
+<script src="core/usage.js?v=1603"></script>
+<script src="core/rack.js?v=1603"></script>
+<script src="tabs/usage.js?v=1603"></script>
+<script src="tabs/guitartypes.js?v=1603"></script>
+<script src="tabs/lessontimer.js?v=1603"></script>
+<script src="tabs/dayclock.js?v=1603"></script>
+<script src="tabs/report.js?v=1603"></script>
 
 <!-- ─── INIT ─────────────────────────────────────────────────────────────── -->
 <script>
@@ -1070,13 +1069,58 @@
   new MutationObserver(refreshNavDots).observe(document.querySelector(".tabs"), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["style"] });
   refreshNavDots();
   // ☰ opens the sidebar over the page; the dimmed page, a tab or Esc closes it.
-  function toggleSidebar(on) { document.body.classList.toggle("sb-open", on); }
+  function toggleSidebar(on) { document.body.classList.toggle("sb-open", on); sbKeyMark(null); }
+  // ↑ ↓ or the mouse scroll move the red highlight while the menu is open, Enter opens that tab (user, 2026-12-13).
+  // It starts from the open tab and goes round at the ends; headings are skipped. Caught
+  // before the page's own arrow keys, so nothing behind the menu moves.
+  function sbKeyMark(btn) {
+    var box = document.querySelector(".tabs"), old = box.querySelector(".tab-btn.sb-key");
+    if (old) old.classList.remove("sb-key");
+    box.classList.toggle("sb-keys", !!btn);
+    if (btn) { btn.classList.add("sb-key"); btn.scrollIntoView({ block: "nearest" }); }
+  }
+  function sbKeyRows() {   // as they read on screen; Coming Soon's own tabs come after it, only while it's open
+    var all = Array.prototype.filter.call(document.querySelectorAll(".tabs .tab-btn"), function(b) {
+      return b.offsetWidth && getComputedStyle(b).pointerEvents !== "none";
+    });
+    var fly = function(b) { return b.closest(".sb-soon .nav-menu") ? 1 : 0; };
+    return all.sort(function(a, b) { return fly(a) - fly(b) || a.getBoundingClientRect().top - b.getBoundingClientRect().top; });
+  }
+  function sbKeyStep(d, round) {
+    var rows = sbKeyRows();
+    var i = rows.indexOf(document.querySelector(".tabs .tab-btn.sb-key") || document.querySelector(".tabs .tab-btn.active:not(.nav-toggle)"));
+    var n = i < 0 ? (d > 0 ? 0 : rows.length - 1) : i + d;
+    if (round) n = (n + rows.length) % rows.length;
+    if (rows[n]) sbKeyMark(rows[n]);
+  }
+  // The mouse scroll moves it too (user, 2026-12-13): the first nudge moves one row at once, a
+  // longer scroll one row per 40px. It stops at the ends, so a fast flick can't fly round.
+  var sbWheelSum = 0, sbWheelAt = 0;
+  window.addEventListener("wheel", function(e) {
+    if (!document.body.classList.contains("sb-open") || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var d = e.deltaY > 0 ? 1 : -1, now = Date.now(), fresh = now - sbWheelAt > 120;
+    sbWheelAt = now;
+    if (fresh || sbWheelSum * d < 0) sbWheelSum = 0;
+    if (fresh) { sbKeyStep(d); return; }
+    sbWheelSum += d * Math.min(40, Math.abs(e.deltaY) * (e.deltaMode ? 16 : 1));
+    if (Math.abs(sbWheelSum) >= 40) { sbWheelSum = 0; sbKeyStep(d); }
+  }, { capture: true, passive: false });
+  window.addEventListener("keydown", function(e) {
+    if (!document.body.classList.contains("sb-open") || e.metaKey || e.ctrlKey || e.altKey) return;
+    var cur = document.querySelector(".tabs .tab-btn.sb-key");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") sbKeyStep(e.key === "ArrowDown" ? 1 : -1, true);
+    else if (e.key === "Enter") {
+      if (cur) cur.click(); else toggleSidebar(false);   // not moved yet: the red one is already open
+    } else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
   document.addEventListener("keydown", function(e) { if (e.key === "Escape") toggleSidebar(false); });
 
   function switchTab(tab) {
     if (tab === "today") tab = "home";   // Glance lives in Home (user, 2026-11-24)
     if (isRecording) stopRecording();
-    document.body.classList.remove("sb-open");   // close the ☰ drawer
+    toggleSidebar(false);   // close the ☰ drawer
     try { sessionStorage.setItem("rpmTab", tab); } catch (e) {}   // a refresh comes back here (user, 2026-11-01)
     if (tab !== "import" && typeof _imUndock === "function") _imUndock();   // Import's docked Log box
     if (tab === "financial2") { initFinancialTab(); initFinancial2Tab(); }   // health "!" + the Accountant sheet
