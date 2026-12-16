@@ -2081,7 +2081,9 @@ function _tlParseSpot(str) {
 }
 
 // ── 5 · Payment ──
-// Read only: the trial payment matched from Zelle / Venmo, or Paid on the row.
+// The trial payment matched from Zelle / Venmo, or Paid on the row.
+// Not paid: a Paid cash button ticks Paid on the Trial row (user, 2026-12-16),
+// since cash never shows up in Zelle / Venmo to be matched.
 function _tlPayHtml(a, s) {
   var p = _trTrialPayFor(a.email);
   // PAID or NOT PAID in Pick a time's summary voice (small spaced caps);
@@ -2100,8 +2102,18 @@ function _tlPayHtml(a, s) {
     var date = String(p.date || '').replace(/,?\s*\d{4}$/, '');
     return paid(inqEsc(p.method || '') + ' ' + inqEsc(p.amount || '') + ' · ' + inqEsc(date));
   }
-  if (s.paid === true || String(s.paid || '').toUpperCase() === 'TRUE') return paid('Ticked on the Trial row');
-  return line('<span class="pt-freq">Not paid</span>');
+  if (s.paid === true || String(s.paid || '').toUpperCase() === 'TRUE') return paid('Cash · ticked on the Trial row');
+  return line('<span class="pt-freq">Not paid</span>') +
+    _tlMsg('tlPayMsg') +
+    _tlActs('<button class="link-btn bright" id="tlPaySave" onclick="_tlSavePaidCash()">Paid cash</button>');
+}
+
+// Paid cash: tick Paid on the Trial row, then close like Frequency does.
+function _tlSavePaidCash() {
+  if (!_tl) return;
+  var btn = document.getElementById('tlPaySave');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  _tlSaveFields({ paid: true }, 'tlPayMsg', function () { _tlClose(); });
 }
 
 // ── 6 · Terms ──
@@ -2238,7 +2250,7 @@ function _tlHalf(msgId, text, tip) { rpmHalf(msgId, text, tip); }
 
 function _tlResetSaveBtns() {
   if (!_tl) return;
-  [['tlInfoSave', 'Save'], ['tlFreqSave', 'Save'], ['tlTimeSet', 'Set']].forEach(function (x) {
+  [['tlInfoSave', 'Save'], ['tlFreqSave', 'Save'], ['tlTimeSet', 'Set'], ['tlPaySave', 'Paid cash']].forEach(function (x) {
     var b = document.getElementById(x[0]);
     if (b) { b.disabled = false; b.textContent = x[1]; }
   });
@@ -3346,7 +3358,7 @@ function _msRenderForm() {
   }
   // Only what is missing gets a line, in the amber summary caps.
   var miss = [];
-  if (!tp) miss.push('No trial payment found');
+  if (!tp && !st.pay) miss.push('No trial payment found');   // st.pay: Paid on the row (cash)
   if (!st.termsBack) miss.push(st.termsSent ? 'Terms not back' : 'Terms not sent');
 
   document.getElementById('msModal').innerHTML =
