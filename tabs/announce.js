@@ -469,11 +469,10 @@ setInterval(function () {
     var othCol = oth.closest(".cm-pcol");
     othCol.parentNode.insertBefore(col, othCol);
   }
-  // Only while a trip is active (Comms loads the trips for Manual confirm), and never
-  // on Intake Comms: trips are about students (user, 2026-12-10). style, not hidden:
-  // .cm-pcol's display:flex beat the hidden attribute.
-  var off = (typeof icMode !== "undefined" && icMode) ||
-    !(typeof commsTrips === "object" && commsTrips && Object.keys(commsTrips).length);
+  // Only while a trip is active (Comms loads the trips for Manual confirm). style, not hidden:
+  // .cm-pcol's display:flex beat the hidden attribute. (The Twilio box is shared by all five
+  // boxes now, 2026-12-16, so Intake Texts being in use no longer hides it.)
+  var off = !(typeof commsTrips === "object" && commsTrips && Object.keys(commsTrips).length);
   col.style.display = off ? "none" : "";
 }, 700);
 

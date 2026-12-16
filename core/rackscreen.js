@@ -163,8 +163,8 @@ function _rsRender() {
 // Reply needed (user, 2026-11-16): the amber dots count too; with nothing unread they take the top line instead of ALL ANSWERED.
 function _rsComms(lcd) {
   if (typeof commsOnTab !== 'function' || !commsOnTab()) return false;
-  var wait = document.querySelectorAll('#commsStuList .cm-conv.cm-wait').length;
-  var reply = document.querySelectorAll('#commsStuList .cm-conv.cm-reply').length;
+  var wait = document.querySelectorAll('#commsBody .cm-stu .cm-conv.cm-wait').length;   // Student Texts (Intake Texts is its own box below, 2026-12-16)
+  var reply = document.querySelectorAll('#commsBody .cm-stu .cm-conv.cm-reply').length;
   var oth = document.getElementById('commsOthersCount');
   var o = oth ? parseInt(oth.textContent, 10) || 0 : 0;
   var rl = reply + ' reply needed';

@@ -24,51 +24,93 @@ var _emKey = "students";   // the switch that's on
 var _emCur = null;         // the email open on the right: { key, e }
 var _emCounts = { students: 0, gbusiness: 0, names: [] };
 
+// Two email boxes on the Comms page (user, 2026-12-16, "5 boundaries in a row"):
+// Student Emails (third: Students + G Business) and Intake Emails (fifth: Intake).
+// One code run twice, like the texts boxes: rpmTwin in tabs/comms.js. Was one
+// box under the texts with all three mailboxes (2026-12-10), before that its own tab.
+// Called by switchTab("comms") right after initCommsTab.
+var _emTwin = null;
+function _emRoot() {
+  return _emTwin ? _emTwin.roots[_emTwin.cur] : (document.getElementById("tab-emails") || document);
+}
+function _emEnsureTwin() {
+  if (_emTwin || typeof rpmTwin !== "function") return;
+  var sec = document.getElementById("tab-emails"), panes = sec && sec.querySelector(".em-panes");
+  if (!panes) return;
+  var hb = sec.querySelector(".em-headbox");   // the Emails title box goes: each box says what it is
+  if (hb) hb.remove();
+  var icPanes = panes.cloneNode(true);
+  icPanes.classList.remove("rpm-fill", "rpm-fill-chain");
+  panes.querySelectorAll('.em-box[data-em="intake"]').forEach(function (b) { b.remove(); });
+  icPanes.querySelectorAll('.em-box:not([data-em="intake"])').forEach(function (b) { b.remove(); });
+  icPanes.querySelectorAll("#emReplyBar, #emReplyStatus").forEach(function (b) { b.remove(); });
+  var l = icPanes.querySelector("#emList"); if (l) l.innerHTML = '<div class="empty-state rpm-loading">Loading</div>';
+  var h = icPanes.querySelector("#emHead"); if (h) h.innerHTML = "";
+  var r = icPanes.querySelector("#emRead"); if (r) r.innerHTML = '<div class="cm-none cm-thread-empty em-pick">Pick an email on the left.</div>';
+  rpmTwinIds(icPanes, false);
+  var ic = document.createElement("div");
+  ic.className = "em-sec";
+  ic.id = "tab-emailsIc";
+  ic.appendChild(icPanes);
+  (document.getElementById("commsBodyIc") || sec).insertAdjacentElement("afterend", ic);
+  _emTwin = rpmTwin(["_emKey", "_emCur", "_emReplyFor", "_emPolling"], { stu: panes, ic: icPanes }, "stu",
+    { ic: { _emKey: "intake", _emCur: null, _emReplyFor: null, _emPolling: false } });
+  if (_emKey === "intake") _emKey = "students";
+}
 function initEmailsTab() {
-  var icChanged = typeof icTakeMode === "function" && icTakeMode();   // Intake Comms opens this page in intake mode (tabs/intake-comms.js)
-  if (typeof icPaintEmails === "function") icPaintEmails();
-  if (typeof icMode !== "undefined") {
-    if (icMode) _emKey = "intake";
-    else if (_emKey === "intake") _emKey = "students";
-    if (icChanged) _emPane(null);
-  }
-  var hb = document.querySelector("#tab-emails .em-headbox");
-  if (hb && !hb.querySelector(".ms-switch")) hb.insertAdjacentHTML("beforeend", rpmMsgSwitchHtml("emails"));   // Texts / Emails (2026-11-22)
-  _emPlates();
-  emShow(_emKey);
+  var want = _emKey;   // the rack may have asked for a mailbox (core/msgrack.js, core/rackscreen.js)
+  _emEnsureTwin();
+  rpmTwinEach(_emTwin, function (n) {
+    if (n === "ic") _emKey = "intake";
+    else if (want === "students" || want === "gbusiness") _emKey = want;
+    else if (_emKey !== "gbusiness") _emKey = "students";
+    _emPlates();
+    emShow(_emKey);
+  });
 }
 
 // Turn a switch on: load that list (fresh each time) and draw it.
 function emShow(key) {
   if (_emKey !== key) _emPane(null);
   _emKey = key;
-  document.querySelectorAll("#tab-emails .em-box").forEach(function (b) {
+  _emRoot().querySelectorAll(".em-box").forEach(function (b) {
     b.classList.toggle("cm-on", b.getAttribute("data-em") === key);
   });
+  var tt = document.getElementById("emTopTitle");   // the top cell says which mailbox, like Student texts above (user, 2026-12-10)
+  if (tt) tt.textContent = { students: "Student emails", gbusiness: "G Business emails", intake: "Intake emails" }[key] || "Emails";
   var s = EM_SECTIONS.filter(function (x) { return x.key === key; })[0];
   if (!Array.isArray(_emData[key])) _emData[key] = null;
   _emRender();
   if (!getScriptUrl()) return;
   _emFetch(key)
-    .then(function (rows) {
+    .then(rpmTwinBind(_emTwin, function (rows) {
       _emData[key] = rows;
+      // The open one left this mailbox (an intake person now under Intake): the pane empties.
+      if (_emCur && _emCur.key === key && !rows.some(function (r) { return r.id === _emCur.e.id; })) _emPane(null);
       _emRender();
       _emReopenLast(key);
-    })
-    .catch(function (err) { _emData[key] = { err: err.message }; _emRender(); });
+    }))
+    .catch(rpmTwinBind(_emTwin, function (err) { _emData[key] = { err: err.message }; _emRender(); }));
 }
 
 // One mailbox's rows from Google.
 function _emFetch(key) {
   var url = getScriptUrl();
   // Intake: their emails from the First Contact threads (tabs/intake-comms.js).
+  // Students: intake people left out (they're in the Intake mailbox, 2026-12-10), so wait for who they are.
+  var ready = key === "students" && typeof icPeopleReady === "function" ? icPeopleReady() : Promise.resolve();
   return (key === "intake" ? icFetchEmails().then(function (rows) { return { success: true, emails: rows }; })
-    : fetch(url + "?action=getEmails&section=" + key).then(function (r) { return r.json(); }))
+    : ready.then(function () {
+        var skip = key === "students" && typeof icSkipParam === "function" ? icSkipParam() : "";
+        return fetch(url + "?action=getEmails&section=" + key + skip).then(function (r) { return r.json(); });
+      }))
     .then(function (data) {
       if (!data || !data.success) throw new Error((data && data.message) || "No answer");
       var rows = data.emails || [];
-      if (key === "students")   // the 7 newest only (the backend sends just that; this keeps it so either way)
+      if (key === "students") {   // the 7 newest only (the backend sends just that; this keeps it so either way)
+        if (typeof icIsIntakeEmail === "function") rows = rows.filter(function (r) { return !icIsIntakeEmail(r.email); });
         rows = rows.sort(function (a, b) { return b.ts - a.ts; }).slice(0, 7);
+      }
       return rows;
     });
 }
@@ -82,17 +124,18 @@ function _emFetch(key) {
 var EM_POLL_MS = 30 * 1000;   // the same as texts in Comms
 var _emPolling = false;
 function _emOnTab() {
-  var t = document.getElementById("tab-emails");
+  var t = document.getElementById("tab-comms");   // the Emails box lives on the Comms page (2026-12-10)
   return !!(t && t.classList.contains("active"));
 }
-function _emQuietRefresh() {
+function _emQuietRefresh() { rpmTwinEach(_emTwin, _emQuietRefreshOne); }   // both email boxes
+function _emQuietRefreshOne() {
   var key = _emKey;
   if (_emPolling || document.hidden || !_emOnTab() || !getScriptUrl() || !Array.isArray(_emData[key])) return;
   var sb = document.getElementById("emSendBtn");
   if (sb && sb.disabled) return;   // a reply is going out: wait for the next round
   _emPolling = true;
   _emFetch(key)
-    .then(function (rows) {
+    .then(rpmTwinBind(_emTwin, function (rows) {
       _emPolling = false;
       if (_emKey !== key) return;   // switched mailbox meanwhile
       _emData[key] = rows;
@@ -114,8 +157,8 @@ function _emQuietRefresh() {
       }
       _emRender();
       fetchEmailsUnread();
-    })
-    .catch(function () { _emPolling = false; });   // quiet: the next round tries again
+    }))
+    .catch(rpmTwinBind(_emTwin, function () { _emPolling = false; }));   // quiet: the next round tries again
 }
 setInterval(_emQuietRefresh, EM_POLL_MS);
 
@@ -192,7 +235,7 @@ function _emPane(cur) {
 // and automatic ones). Students: replyStudentEmail (the email's id); Intake:
 // replyFirstContact (the thread). What I sent shows under their email, blue.
 function _emReplyBar(cur) {
-  var conv = document.querySelector("#tab-emails .em-msgr > .cm-msgr-conv");
+  var conv = _emRoot().querySelector(".em-msgr > .cm-msgr-conv");
   if (!conv) return;
   var bar = document.getElementById("emReplyBar");
   if (!bar) {
@@ -229,7 +272,7 @@ function _emSend() {
   if (st) st.innerHTML = "";
   fetch(url + q)
     .then(function (r) { return r.json(); })
-    .then(function (d) {
+    .then(rpmTwinBind(_emTwin, function (d) {
       if (!d || !d.success) { var x = new Error((d && d.message) || "Not sent"); x.refused = true; throw x; }
       box.value = "";
       btn.textContent = "Sent ✓";
@@ -243,7 +286,7 @@ function _emSend() {
       if (_emCur && _emCur.e === e) _emShowConv(cur.key, e);
       _emRender();
       if (cur.key === "students") fetchEmailsUnread();
-    })
+    }))
     .catch(function (err) {
       btn.disabled = false; btn.textContent = "Send";
       if (st) rpmFail(st, err && err.refused ? err.message : "No answer from Google. It may have gone out: check Sent mail before sending again.", "left");
@@ -306,9 +349,9 @@ function _emConvCss() {
   if (document.getElementById("emConvCss")) return;
   var st = document.createElement("style");
   st.id = "emConvCss";
-  st.textContent = "#tab-emails .em-conv{flex:1 1 0;min-height:0}" +
-    "#tab-emails .em-conv .cm-msg{max-width:78%}" +
-    "#tab-emails .em-conv .cm-msg-t a{color:#8fb0d8}";
+  st.textContent = ":is(#tab-emails,#tab-emailsIc) .em-conv{flex:1 1 0;min-height:0}" +
+    ":is(#tab-emails,#tab-emailsIc) .em-conv .cm-msg{max-width:78%}" +
+    ":is(#tab-emails,#tab-emailsIc) .em-conv .cm-msg-t a{color:#8fb0d8}";
   document.head.appendChild(st);
 }
 
@@ -345,18 +388,18 @@ function _emOpen(key, i, reopen) {
   rpmSetLoading(document.getElementById("emMsgStatus"), "Opening");
   fetch(getScriptUrl() + "?action=getGBusinessMessage&id=" + encodeURIComponent(e.id))
     .then(function (r) { return r.json(); })
-    .then(function (data) {
+    .then(rpmTwinBind(_emTwin, function (data) {
       if (!data || !data.success) throw new Error((data && data.message) || "No answer");
       if (!_emCur || _emCur.e !== e) return;   // another one was picked meanwhile
       var st = document.getElementById("emMsgStatus");
       if (st) st.innerHTML = "";
       _emShowBody(key, e, data.html || "");
       if (_emHot(e) && !reopen) _emMarkRead(key, e);
-    })
-    .catch(function (err) {
+    }))
+    .catch(rpmTwinBind(_emTwin, function (err) {
       var st = document.getElementById("emMsgStatus");
       if (st && _emCur && _emCur.e === e) rpmFail(st, err.message, "left");
-    });
+    }));
 }
 
 // A G Business email in the portal's look (user, 2026-11-12: "gray screen and
@@ -492,7 +535,7 @@ function _emMarkRead(key, e) {
       fetch(getScriptUrl() + "?action=markEmailRead&id=" + encodeURIComponent(m.id))
         .then(function () { fetchEmailsUnread(); }).catch(function () {});
     });
-    if (key === "intake") { var n = document.getElementById("emIcN"), left = 0;
+    if (key === "intake") { var n = document.querySelector('[id^="emIcN"]'), left = 0;
       (_emData.intake || []).forEach(function (c) { (c.msgs || []).forEach(function (m) { if (m.isNew) left++; }); });
       if (n) n.textContent = left || ""; }
     return;
@@ -500,13 +543,13 @@ function _emMarkRead(key, e) {
   var action = key === "gbusiness" ? "markGBusinessRead" : "markEmailRead";
   fetch(getScriptUrl() + "?action=" + action + "&id=" + encodeURIComponent(e.id))
     .then(function (r) { return r.json(); })
-    .then(function (data) {
+    .then(rpmTwinBind(_emTwin, function (data) {
       if (!data || !data.success) return;
       e.unread = false;
       e.isNew = false;
       _emRender();
       fetchEmailsUnread();
-    })
+    }))
     .catch(function () {});
 }
 
@@ -516,7 +559,7 @@ function _emMarkRead(key, e) {
 function fetchEmailsUnread() {
   var url = getScriptUrl();
   if (!url) return;
-  fetch(url + "?action=getEmailsUnread")
+  fetch(url + "?action=getEmailsUnread" + (typeof icSkipParam === "function" ? icSkipParam() : ""))   // intake people's emails don't count here (2026-12-10)
     .then(function (r) { return r.json(); })
     .then(function (data) {
       if (!data || !data.success) return;
@@ -533,7 +576,7 @@ function fetchEmailsUnread() {
 }
 
 function _emPlates() {
-  var a = document.getElementById("emStuN"), g = document.getElementById("emGbN");
+  var a = document.querySelector('[id^="emStuN"]'), g = document.querySelector('[id^="emGbN"]');   // Student Emails' counts, in use or not
   if (a) a.textContent = _emCounts.students || "";
   if (g) g.textContent = _emCounts.gbusiness || "";
 }

@@ -1,8 +1,9 @@
 // ─── TABS / INTAKE-COMMS.JS ─────────────────────────────────────────────────
-// Intake Comms (user, 2026-12-10): the Comms page and the Emails page, but
-// for the people I said Yes to who are not students yet (Initiate + Trial
-// Lesson cards). Not a copy of either page: both run in an "intake mode" with
-// their own title, their own list, and the Texts / Emails switch staying in it.
+// Intake (user, 2026-12-10): the people I said Yes to who are not students yet
+// (Initiate + Trial Lesson cards), on the Comms page itself: the texts box's
+// Intake knob turns its list into theirs ("intake mode", again = Students),
+// and the Emails box under it has an Intake mailbox. (Same day it was a page
+// of its own, Intake Comms, with a Texts / Emails switch.)
 //
 //   Who is in it   everyone on the Initiate and Trial Lesson tabs. They show
 //                  once a text or email has gone either way: the First
@@ -24,45 +25,33 @@
 // (RPM_PastIntake.js) sends only those who wrote. Read once when the portal
 // opens and every 15 minutes, so the Home lights know too.
 
-var icMode = false;      // the page on screen is in intake mode
-var icNext = false;      // the next initCommsTab / initEmailsTab opens in intake mode
+var icMode = false;      // true inside the Intake Texts box (one of comms.js' twins: each box has its own copy)
 var icPeople = null;     // [{ name, email, number, stage }], null until loaded
 var icByPhone = {};      // 10-digit phone → person
 var icLoadedAt = 0;
 var icLoading = null;    // the load in flight (a Promise)
 var icPast = [];         // closed people who wrote back (getClosedReplies)
 
-// The nav item and the Texts / Emails switch come here.
+// The rack's lights come here (core/msgrack.js): Comms, scrolled down to the
+// Intake Texts box ("comms") or the Intake Emails box ("emails") (2026-12-16;
+// was a separate intake mode of the page).
 function icOpen(tab) {
-  icNext = true;
-  switchTab(tab || "comms");
+  switchTab("comms");
   icNavPaint();
+  setTimeout(function () {
+    var t = document.getElementById(tab === "emails" ? "tab-emailsIc" : "commsBodyIc");
+    if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 300);   // after the page has drawn, like switchTab's own scroll to Emails
 }
 
-// Called first by initCommsTab / initEmailsTab: takes the one-shot flag.
-function icTakeMode() {
-  var was = icMode;
-  icMode = icNext;
-  icNext = false;
-  return was !== icMode;
-}
+// No Intake Comms nav item any more: Comms stays lit (2026-12-10).
+function icNavPaint() {}
 
-// switchTab lights the Comms / Emails nav button; in intake mode light Intake Comms instead.
-function icNavPaint() {
-  var on = icMode;
-  document.querySelectorAll('.tab-btn[data-tab="comms"], .tab-btn[data-tab="emails"]').forEach(function (b) {
-    if (on) b.classList.remove("active");
-  });
-  var me = document.querySelector('.tab-btn[data-tab="intakecomms"]');
-  if (me) me.classList.toggle("active", on);
-  var drop = me && me.closest(".nav-drop");
-  if (drop && on) { var t = drop.querySelector(".nav-toggle"); if (t) t.classList.add("active"); }
-}
+// The old Intake knob's name, kept for anything still calling it: goes to the Intake Texts box.
+function commsShowIntake() { icOpen("comms"); }
 
-// The Texts / Emails switch: stays in whichever mode the page is in.
-function rpmMsgSwitch(tab) {
-  if (icMode) icOpen(tab); else switchTab(tab);
-}
+// The old Texts / Emails switch (retired): just the page.
+function rpmMsgSwitch(tab) { switchTab(tab); }
 
 // ── The people ──────────────────────────────────────────────────────────────
 function icPhoneKey(n) {
@@ -102,6 +91,27 @@ function icLoadPeople(done) {
     if (typeof renderCommsInbox === "function") renderCommsInbox();   // Others drops them, Intake lists them
     if (done) done();
   });
+}
+
+// Intake people's emails leave the Students mailbox (user, 2026-12-10): they
+// have the Intake mailbox. Their addresses go to Google as &skip=… so it still
+// picks 7 others; icIsIntakeEmail also hides them here in case Google didn't.
+// icPeopleReady: the people as soon as they're in (already loaded = at once,
+// any age, so the 30-second email check never re-reads them).
+function icPeopleReady() {
+  return new Promise(function (res) {
+    if (icPeople) return res(icPeople);
+    if (!getScriptUrl()) return res([]);
+    icLoadPeople(function () { res(icPeople || []); });
+  });
+}
+function icSkipParam() {
+  var a = (icPeople || []).map(function (p) { return p.email; }).filter(Boolean);
+  return a.length ? "&skip=" + encodeURIComponent(a.join(",")) : "";
+}
+function icIsIntakeEmail(em) {
+  em = String(em || "").toLowerCase();
+  return !!em && (icPeople || []).some(function (p) { return p.email === em; });
 }
 
 // Why this person was closed ("Went quiet"), "" for everyone else.
@@ -145,52 +155,12 @@ function commsBlank(s) {
   return d;
 }
 
-// ── Comms page in / out of intake mode ──────────────────────────────────────
-function icPaintComms(changed) {
-  var head = document.querySelector("#commsBody .cm-headbox .td-wk-title > span");
-  if (head && head.firstChild && head.firstChild.nodeType === 3) head.firstChild.textContent = icMode ? "Intake Texts" : "Twilio";
-  // Templates, Announcements and Others are about students: not on the intake page.
-  ["cmTplWrap", "cmAnnWrap"].forEach(function (id) { var x = document.getElementById(id); if (x) x.style.display = icMode ? "none" : ""; });
-  ["commsOthersBtn", "commsTripBtn"].forEach(function (id) {   // Others + Active Trips knobs
-    var b = document.getElementById(id);
-    if (b && b.parentElement) b.parentElement.style.display = icMode ? "none" : "";
-  });
-  var more = document.getElementById("cmMoreWrap");
-  if (more) more.style.display = icMode ? "none" : "";
-  if (changed) {   // a different list: start clean
-    commsPaneDetail = null;
-    commsComposing = false; commsOnDraft = false; commsDraftTo = null; commsDraftText = "";
-    commsStuEditing = false; commsStuPicked = {};
-    var q = document.getElementById("cmSearch"); if (q) q.value = "";
-  }
-  var empty = document.querySelector("#commsStuList .cm-list-empty");
-  if (empty && icMode) empty.textContent = "No conversations yet. They show here after the first Send.";
-  icNavPaint();
-}
-
-// ── Emails page in / out of intake mode ─────────────────────────────────────
+// ── Emails box: the Intake mailbox (in index.html); "new" = not opened in this browser
 var IC_SEEN_KEY = "rpmIcEmSeen";
 function icSeen() { try { return JSON.parse(localStorage.getItem(IC_SEEN_KEY) || "{}") || {}; } catch (e) { return {}; } }
 function icMarkSeen(id) {
   var s = icSeen(); s[id] = 1;
   try { localStorage.setItem(IC_SEEN_KEY, JSON.stringify(s)); } catch (e) {}
-}
-
-function icPaintEmails() {
-  var title = document.querySelector("#tab-emails .em-headbox .td-wk-title > span");
-  if (title && title.firstChild && title.firstChild.nodeType === 3) title.firstChild.textContent = icMode ? "Intake Emails" : "Emails";
-  document.querySelectorAll("#tab-emails .em-box").forEach(function (b) {
-    var intake = b.getAttribute("data-em") === "intake";
-    b.style.display = intake === icMode ? "" : "none";
-  });
-  var side = document.querySelector("#tab-emails .em-side");
-  if (side && !side.querySelector('[data-em="intake"]')) {
-    side.insertAdjacentHTML("beforeend",
-      '<button class="em-box" data-em="intake" onclick="emShow(\'intake\')"' + (icMode ? '' : ' style="display:none"') + '>' +
-        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 13l2.5-7.5h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/></svg>' +
-        '<span class="em-box-name">Intake</span><span class="em-box-n" id="emIcN"></span></button>');
-  }
-  icNavPaint();
 }
 
 // "Dec 9" + "3:05 PM" → a time (this year; a date still ahead means last year).
@@ -256,7 +226,7 @@ function icFetchEmails() {
           Object.keys(data.threads || {}).forEach(function (em) { take(em, data.threads[em]); });
           icPast.forEach(function (a) { if (!(data.threads || {})[a.email]) take(a.email, a); });   // closed, and they wrote back
           rows.sort(function (a, b) { return b.ts - a.ts; });
-          var n = document.getElementById("emIcN");
+          var n = document.querySelector('[id^="emIcN"]');   // the Intake Emails box's count, in use or not
           if (n) n.textContent = nNew || "";
           res(rows);
         })

@@ -20,15 +20,104 @@ var COMMS_POLL_INTERVAL = 30000;
 var commsEditing = false;     // Edit mode: cards tick instead of opening
 var commsSelected = {};       // sheet row → true
 
+// ── Five boxes in a row (user, 2026-12-16: "like 5 boundaries in a row", "i scroll
+// and i see everything"): Twilio · Student Texts · Student Emails · Intake Texts ·
+// Intake Emails, all open at once. The texts code and the emails code were each
+// written for ONE box (element ids + globals), so each runs twice as "twins":
+// every box keeps its own copy of the globals, and only the box in use carries the
+// real ids (the other's end in "__x"; styles.css matches both). Touching a box
+// (mouse, keys, focus, paste, drop) makes it the one in use. Code that answers
+// later (a send, a refresh) goes back to the box it started in (rpmTwinBind).
+function rpmTwin(vars, roots, cur, init) {
+  var tw = { vars: vars, roots: roots, cur: cur, saved: {} };
+  Object.keys(roots).forEach(function (n) {
+    if (n !== cur) tw.saved[n] = Object.assign({}, init && init[n]);
+    rpmTwinWire(tw, n);
+  });
+  return tw;
+}
+function rpmTwinIds(root, on) {   // on = this box's ids are the real ones
+  var els = [root].concat(Array.prototype.slice.call(root.querySelectorAll("[id]")));
+  els.forEach(function (el) {
+    if (!el.id) return;
+    var x = /__x$/.test(el.id);
+    if (on && x) el.id = el.id.slice(0, -3);
+    if (!on && !x) el.id += "__x";
+  });
+}
+function rpmTwinUse(tw, name) {
+  if (!tw || tw.cur === name || !tw.roots[name]) return;
+  var from = tw.cur, keep = {};
+  tw.vars.forEach(function (v) { keep[v] = window[v]; });
+  tw.saved[from] = keep;
+  rpmTwinIds(tw.roots[from], false);
+  rpmTwinIds(tw.roots[name], true);
+  var mine = tw.saved[name] || {};
+  tw.vars.forEach(function (v) { if (v in mine) window[v] = mine[v]; });
+  tw.cur = name;
+}
+function rpmTwinWith(tw, name, fn) {
+  if (!tw) return fn();
+  var keep = tw.cur;
+  rpmTwinUse(tw, name);
+  try { return fn(); } finally { rpmTwinUse(tw, keep); }
+}
+function rpmTwinEach(tw, fn) {
+  if (!tw) return fn();
+  Object.keys(tw.roots).forEach(function (n) { rpmTwinWith(tw, n, function () { fn(n); }); });
+}
+// fn, run later in the box that's in use now.
+function rpmTwinBind(tw, fn) {
+  var me = tw && tw.cur;
+  return function () {
+    var a = arguments, self = this;
+    return rpmTwinWith(tw, me, function () { return fn.apply(self, a); });
+  };
+}
+function rpmTwinWire(tw, name) {
+  var root = tw.roots[name];
+  ["mousedown", "focusin", "keydown", "click", "input", "paste", "dragover", "drop", "contextmenu"].forEach(function (t) {
+    root.addEventListener(t, function () { rpmTwinUse(tw, name); }, true);
+  });
+}
+
+// The texts twins: "stu" (Student Texts) and "ic" (Intake Texts), set up by commsEnsureExtras.
+var commsTwin = null;
+var COMMS_TWIN_VARS = ["commsPaneDetail", "commsStuEditing", "commsStuPicked", "commsStuShownKeys", "commsComposing",
+  "commsToPick", "commsToHits", "commsDraftTo", "commsOnDraft", "commsDraftText", "commsPaneImage", "commsToTyped", "icMode"];
+function commsRoot() {
+  return commsTwin ? commsTwin.roots[commsTwin.cur] : (document.querySelector("#commsBody .cm-stu") || document);
+}
+
 // ── Entry point (called from switchTab) ─────────────────────────────────────
 function initCommsTab() {
-  var icChanged = typeof icTakeMode === "function" && icTakeMode();   // Intake Comms opens this page in intake mode (tabs/intake-comms.js)
-  commsEnsureExtras();
-  if (typeof icPaintComms === "function") icPaintComms(icChanged);
+  commsEnsureExtras();   // Intake Texts is its own box now (2026-12-16): no intake mode to take
   if (typeof icLoadPeople === "function") icLoadPeople();   // intake people: listed in Intake Texts, kept out of Others
-  if (!(typeof rpmNav !== "undefined" && rpmNav.restoring)) commsShowOthers(false);   // the tab opens on Students; Back puts Others back itself
   setCommsFilter(commsFilter);   // paint the filter row to match the live filter
   loadCommsInbox();
+}
+
+// A check can take Google many seconds. One that started before I hit Send comes back
+// without my text, and used to wipe it off the thread until the next check (user,
+// 2026-12-13: "yep" to Huda vanished, so "yes" went too). So:
+//   - my texts not in the fresh list yet stay on screen (commsKeepSent)
+//   - a check that started earlier never replaces a newer one (commsLoadSeq / commsLoadShown)
+var commsLoadSeq = 0, commsLoadShown = 0;
+function commsKeepSent(fresh) {
+  var had = {};   // rows already on screen: an older "yes" doesn't count as the new "yes"
+  commsMessages.forEach(function (m) { if (m.row) had[m.row] = true; });
+  var news = fresh.filter(function (m) { return m.source === "out" && !had[m.row]; });
+  var keep = commsMessages.filter(function (m) {
+    if (m.row || m.source !== "out") return false;   // only my own texts, not from the sheet yet
+    var t = new Date(m.timestamp).getTime();
+    for (var i = 0; i < news.length; i++) {
+      var n = news[i];
+      if (commsKey(n.fromNumber) === commsKey(m.fromNumber) && String(n.body || "").trim() === String(m.body || "").trim() &&
+          !n.audioUrl === !m.audioUrl && new Date(n.timestamp).getTime() >= t - 120000) { news.splice(i, 1); return false; }   // the real row is here
+    }
+    return m._pending || Date.now() - t < 180000;
+  });
+  return fresh.concat(keep);
 }
 
 function loadCommsInbox() {
@@ -36,25 +125,28 @@ function loadCommsInbox() {
   var url = getScriptUrl();
   if (!url) return;
 
+  var seq = ++commsLoadSeq;
   commsScopeBusy(true);   // the scope's trace moves while this check runs (user, 2026-11-10)
   fetch(url + "?action=getCommsInbox")
     .then(function(r) { commsScopeBusy(false); return r.json(); })
     .then(function(data) {
-      if (data.success) {
+      if (data.success && seq > commsLoadShown) {
+        commsLoadShown = seq;
         // The live Inbox sheet carries a stray uppercase header row at row 2
         // (TIMESTAMP / SOURCE / …) that the backend hands back as a message.
         // Anything without a real date is not a message — drop it.
-        commsMessages = (data.messages || []).filter(function (m) {
+        commsMessages = commsKeepSent((data.messages || []).filter(function (m) {
           return m.timestamp && !isNaN(new Date(m.timestamp).getTime());
-        });
+        }));
         commsStudents = data.students || [];
         commsArchived = data.archived || [];
-        var msgr = document.querySelector(".cm-msgr");
-        if (msgr) msgr.classList.remove("cm-loading");
+        document.querySelectorAll("#commsBody .cm-stu .cm-msgr, #commsBodyIc .cm-msgr").forEach(function (msgr) { msgr.classList.remove("cm-loading"); });
         renderCommsInbox();
-        // A text arriving in the conversation I have open on screen = read: no red dot (user, 2026-11-14).
-        if (commsPaneDetail && !commsOnDraft && !commsPaneDetail.archived && !commsPaneDetail.blank &&
-            commsOnTab() && !document.hidden && commsOpenInThread(commsPaneDetail).length) commsPaneMark();
+        // A text arriving in the conversation I have open on screen = read: no red dot (user, 2026-11-14). Both text boxes.
+        rpmTwinEach(commsTwin, function () {
+          if (commsPaneDetail && !commsOnDraft && !commsPaneDetail.archived && !commsPaneDetail.blank &&
+              commsOnTab() && !document.hidden && commsOpenInThread(commsPaneDetail).length) commsPaneMark();
+        });
         commsCheckNew();   // the COMMS rack button for a new text (on any tab)
         // An open conversation picks up new texts on the 30-second poll too.
         var win = document.getElementById("commsDetailOverlay");
@@ -190,7 +282,9 @@ function commsStudentPeople(archived) {
   }).sort(function (a, b) { return new Date(b.latest.timestamp) - new Date(a.latest.timestamp); });
 }
 
-function renderCommsStudents() {
+// Both text boxes draw (Student Texts, Intake Texts), each with its own state.
+function renderCommsStudents() { rpmTwinEach(commsTwin, _commsRenderStudents); }
+function _commsRenderStudents() {
   var list = document.getElementById("commsStuList");
   if (!list) return;
   commsPaintNewText();
@@ -218,7 +312,7 @@ function renderCommsStudents() {
   if (arch.length) shown = shown.concat([{ header: "Archived" }], arch);
 
   var openKey = commsPaneDetail && !commsOnDraft ? commsKey(commsPaneDetail.fromNumber) : "", openArch = !!(commsPaneDetail && commsPaneDetail.archived);
-  list.innerHTML = shown.length || commsComposing ? "" : '<div class="cm-none cm-list-empty">' + (q ? "No match" : "No conversations yet. Start one with New text.") + '</div>';
+  list.innerHTML = shown.length || commsComposing ? "" : '<div class="cm-none cm-list-empty">' + (q ? "No match" : icMode ? "No conversations yet. They show here after the first Send." : "No conversations yet. Start one with New text.") + '</div>';
   if (commsComposing) {
     var nm = document.createElement("div");
     nm.className = "cm-conv cm-newmsg";   // no highlight when it's the one open (user, 2026-11-12)
@@ -288,7 +382,7 @@ function commsStuSelectAll() {
 }
 
 function commsStuPaintEdit() {
-  var top = document.querySelector(".cm-list-top"), ed = document.getElementById("cmStuEdit");
+  var top = commsRoot().querySelector(".cm-list-top"), ed = document.getElementById("cmStuEdit");
   var all = document.getElementById("cmStuAll"), mark = document.getElementById("cmStuMark");
   if (!top || !ed) return;
   top.classList.toggle("editing", commsStuEditing);
@@ -368,18 +462,18 @@ function commsDeleteConv(p) {
     className: "tv-golive-dlg"
   }).then(function (ok) {
     if (!ok) return;
-    var box = document.querySelector(".cm-msgr");
+    var box = commsRoot().querySelector(".cm-msgr");
     rpmBusy(box, null, true, "Archiving");
     fetch(getScriptUrl() + "?action=deleteCommsRows&rows=" + rows.join(","))
       .then(function (r) { return r.json(); })
-      .then(function (res) {
+      .then(rpmTwinBind(commsTwin, function (res) {
         rpmBusy(box, null, false);
         if (!res.success) { rpmAlert({ title: "Not archived", message: res.message || "Something went wrong." }); return; }
         commsMessages = commsMessages.filter(function (m) { return rows.indexOf(m.row) < 0; });
         if (commsPaneDetail && commsKey(commsPaneDetail.fromNumber) === p.key) commsPaneDetail = null;
         renderCommsInbox();
         loadCommsInbox();   // fresh row numbers from the sheet
-      })
+      }))
       .catch(function () {
         rpmBusy(box, null, false);
         rpmAlert({ title: "Not archived", message: "Couldn't reach the sheet." });
@@ -388,6 +482,8 @@ function commsDeleteConv(p) {
 }
 
 function commsPaneOpen(detail) {
+  // Opened from elsewhere (Announcements, a menu): the box the person belongs in.
+  if (commsTwin && detail) rpmTwinUse(commsTwin, detail.intake && !detail.student ? "ic" : "stu");
   commsLeaveDraft();
   commsPaneDetail = detail;
   if (detail && !detail.blank) commsPaneMark();   // opening it = read: the red dot goes (user, 2026-11-11)
@@ -402,9 +498,9 @@ function commsPaneOpen(detail) {
 function commsPaintPane(jump) {
   commsWireDrop();
   var to = document.getElementById("cmPaneTo"), th = document.getElementById("cmPaneThread");
-  var mark = document.getElementById("cmPaneMark"), input = document.querySelector(".cm-msgr-input");
+  var mark = document.getElementById("cmPaneMark"), input = commsRoot().querySelector(".cm-msgr-input");
   if (!to || !th) return;
-  var toIn = document.getElementById("cmToInput"), head = document.querySelector(".cm-msgr-head");
+  var toIn = document.getElementById("cmToInput"), head = commsRoot().querySelector(".cm-msgr-head");
   var chip = document.getElementById("cmToChip");
   if (toIn) toIn.hidden = !(commsOnDraft && !commsDraftTo);
   if (chip) {
@@ -511,7 +607,7 @@ function commsPaintChip() {
 
 // Drop a picture anywhere on the conversation side.
 function commsWireDrop() {
-  var conv = document.querySelector(".cm-msgr-conv");
+  var conv = commsRoot().querySelector(".cm-msgr-conv");
   if (!conv || conv._drop) return;
   conv._drop = true;
   conv.addEventListener("dragover", function (e) { if (commsPaneDetail) { e.preventDefault(); conv.classList.add("cm-drop"); } });
@@ -549,7 +645,7 @@ function commsPaneSendNow(d, box, btn, body, pic) {
     ? fetch(getScriptUrl(), { method: "post", body: JSON.stringify({ action: pic.pdf ? "sendCommsFile" : "sendCommsImage", to: to, body: body, filename: pic.name, mime: pic.mime, dataB64: pic.b64 }) })
     : fetch(getScriptUrl() + "?action=sendCommsReply&to=" + encodeURIComponent(to) + "&body=" + encodeURIComponent(body));
   commsSendResult(req, to, body, sentAt, !!pic)
-    .then(function (res) {
+    .then(rpmTwinBind(commsTwin, function (res) {
       if (res.checked) commsDropLocal(msg);   // the real row came back with the fresh inbox
       else {
         delete msg._pending;
@@ -559,18 +655,18 @@ function commsPaneSendNow(d, box, btn, body, pic) {
       }
       commsMessages.forEach(function (m) { if (commsKey(m.fromNumber) === key) m.responded = true; });
       commsPaneDetail = Object.assign({}, d, { blank: false });
-    })
-    .catch(function (err) {
+    }))
+    .catch(rpmTwinBind(commsTwin, function (err) {
       commsDropLocal(msg);
       if (!box.value) box.value = body;   // nothing typed is lost
       if (pic && !commsPaneImage) { commsPaneImage = pic; commsPaintChip(); }
       commsSendFailed(err);
-    })
-    .then(function () {
+    }))
+    .then(rpmTwinBind(commsTwin, function () {
       if (btn) btn.disabled = false;
       renderCommsInbox();
       commsPaintPane(true);
-    });
+    }));
 }
 
 // A send Google never answered may still have gone out (user, 2026-12-09:
@@ -599,7 +695,7 @@ function commsSendResult(req, to, body, sentAt, isPic) {
 // true = my text is in the sheet, false = it isn't, null = couldn't read.
 // When found, commsMessages is the fresh inbox (with the real row in it).
 function commsCheckSent(to, body, sentAt, isPic) {
-  var key = commsKey(to);
+  var key = commsKey(to), seq = ++commsLoadSeq;
   return fetch(getScriptUrl() + "?action=getCommsInbox")
     .then(function (r) { return r.json(); })
     .then(function (data) {
@@ -609,8 +705,9 @@ function commsCheckSent(to, body, sentAt, isPic) {
           String(m.body || "").trim() === body && (!isPic || m.audioUrl) &&
           new Date(m.timestamp).getTime() >= sentAt - 120000;   // 2 min of slack for clocks
       });
-      if (hit) {
-        commsMessages = data.messages.filter(function (m) { return m.timestamp && !isNaN(new Date(m.timestamp).getTime()); });
+      if (hit && seq > commsLoadShown) {
+        commsLoadShown = seq;
+        commsMessages = commsKeepSent(data.messages.filter(function (m) { return m.timestamp && !isNaN(new Date(m.timestamp).getTime()); }));
         commsStudents = data.students || commsStudents;
         commsArchived = data.archived || commsArchived;
       }
@@ -688,24 +785,16 @@ function commsPaintNewText() {
   });
 }
 
-// Others page on/off. nav = true when a button asked (records a Back step); the Back
-// history itself and opening the tab call it with nav false.
-function commsShowOthers(on, nav) {
-  var box = document.querySelector("#commsBody .cm-box");
-  if (!box) return;
-  var was = box.classList.contains("cm-on-others");
-  if (nav && was && on) on = false;           // the knob again on the Others page = back to Students
-  if (nav && was && !on) { rpmBack(); return; }
-  box.classList.toggle("cm-on-others", on);
-  var sub = document.querySelector("#commsBody .cm-headbox .win-sub");
-  if (sub) {   // the title's grey part: the phone icon, plus "· Others" on this page
-    var o = sub.querySelector(".cm-title-oth");
-    if (on && !o) sub.insertAdjacentHTML("beforeend", '<span class="cm-title-oth"> &middot; Others</span>');
-    if (!on && o) o.remove();
-  }
-  var k = document.getElementById("commsOthersBtn");
-  if (k) k.classList.toggle("pressed", on);
-  if (on && nav && typeof rpmNavGo === "function") rpmNavGo("comms", { kind: "commsOthers" });
+// Others (user, 2026-12-16): its own box at the bottom of the page, sixth, always
+// open: texts from anyone who isn't a student and hasn't been contacted (unknown
+// numbers, voicemails, scams). Was a page that took Student Texts' place. The
+// knob, the \u22ef menu and the rack's Others light now scroll down to it.
+function commsShowOthers(on) {
+  if (!on) return;
+  setTimeout(function () {
+    var b = document.getElementById("commsBodyOth");
+    if (b) b.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 300);   // after the page has drawn
 }
 
 function commsToggleNewText(e) {
@@ -873,6 +962,9 @@ function updateCommsBadge() {
   set("commsOpenCount", others.filter(function (m) { return !m.responded; }).length);
   set("commsOthersCount", others.filter(function (m) { return !m.responded; }).length);
   var ob = document.getElementById("commsOthersBtn"); if (ob) ob.classList.toggle("lit", others.some(function (m) { return !m.responded; }));   // the rack button lights while one waits
+  var waitIc = real.filter(function (m) { return m.intake && !m.student && !m.responded && !commsReaction(m); }).length;   // Intake knob (2026-12-10)
+  set("commsIntakeCount", waitIc);
+  var ib = document.getElementById("commsIntakeBtn"); if (ib) ib.classList.toggle("lit", waitIc > 0);
   set("commsSmsCount", sms);
   set("commsVoicemailCount", vm);
   set("commsScamCount", commsMessages.filter(function (m) { return m.scam; }).length);
@@ -1227,7 +1319,8 @@ function commsEnsureExtras() {
             col("cmTplBtn", "Templates", "_ttMenu(event)", "Text templates: Zoom lesson,&#10;No show, Optional schedule.", "<span class='cash-dd-list' id='cmTplList' hidden></span>", "cmTplWrap", true) +
             // One Announcements button, menu: New / Confirmations (user, 2026-11-10; were two buttons).
             col("commsAnnBtn", "Announcements", "commsAnnMenu(event)", "New: text all students at once.&#10;Confirmations: who confirmed, Nudge the rest.", "<span class='cash-dd-list' hidden></span>", "cmAnnWrap", true) +
-            col("commsOthersBtn", "Others <span id='commsOthersCount'>0</span>", "commsShowOthers(true, true)", "Opens the Others page.&#10;Unknown numbers, applicants,&#10;voicemails, scams.", null, null, true);   // a knob too (user, 2026-11-10); glows gold while one waits, like the amp knobs
+            col("commsOthersBtn", "Others <span id='commsOthersCount'>0</span>", "commsShowOthers(true)", "Instant.&#10;Scrolls down to Others: unknown numbers,&#10;voicemails, scams.", null, null, true);   // a knob too (user, 2026-11-10); glows gold while one waits, like the amp knobs
+            // The Intake knob (2026-12-10) is gone: Intake Texts has its own box (2026-12-16).
       box.appendChild(rack);
       box.insertAdjacentHTML("beforeend", commsScopeSvg());   // the green phase scope, VU-meter size (user, 2026-11-10)
       box.appendChild(stu);
@@ -1240,13 +1333,54 @@ function commsEnsureExtras() {
       head.className = "td-wk-box cm-headbox";
       head.innerHTML = '<span class="hr-bolt" style="left:10px"></span><span class="hr-bolt" style="right:10px"></span>';   // the rack's screws: one each side, centred (user, 2026-11-10)
       [box.querySelector(".td-wk-title"), document.getElementById("cmLineNo"), rack, box.querySelector(".cm-scope")].forEach(function (n) { if (n) head.appendChild(n); });
-      if (typeof rpmMsgSwitchHtml === "function") head.insertAdjacentHTML("beforeend", rpmMsgSwitchHtml("texts"));   // Texts / Emails switch (user, 2026-11-22)
+      // Texts / Emails switch gone (user, 2026-12-10): the Emails box sits under this one on the same page.
       box.parentNode.insertBefore(head, box);
       if (typeof _snLoad === "function" && typeof _snNotes !== "undefined" && !_snNotes) _snLoad(function () { commsMarkNoted(); });   // Student Notes, so a text already noted is not saved twice
       // A ⋯ button where EDIT was (user, 2026-11-10): press it for a menu (Edit, Others). EDIT shows again only as Done while editing.
       var lt = stu.querySelector(".cm-list-top");
       if (lt) lt.insertAdjacentHTML("afterbegin", '<span class="tt-menu cm-more" id="cmMoreWrap"><button type="button" class="cm-more-btn" onclick="commsMoreMenu(event)" aria-label="More">\u22ef</button><span class="cash-dd-list" hidden></span></span>');
+      // STUDENT TEXTS on the left like a student page's name ("Intake texts" in Intake, intake-comms.js), \u22ef over compose on the right (user, 2026-12-10).
+      if (lt) {
+        lt.insertAdjacentHTML("afterbegin", '<span class="cm-lt-title" id="cmLtTitle">Student texts</span>');
+        var btns = document.createElement("span");
+        btns.className = "cm-lt-btns";
+        [document.getElementById("cmMoreWrap"), lt.querySelector(".cm-new")].forEach(function (n) { if (n) btns.appendChild(n); });
+        lt.appendChild(btns);
+      }
       box.appendChild(win);
+    }
+  }
+  // Intake Texts (user, 2026-12-16): the same panes again in a box of their own, fourth
+  // on the page (after Student Emails), for the Initiate + Trial people. Same code, run twice.
+  if (!commsTwin) {
+    var stuRoot = document.querySelector("#commsBody .cm-stu");
+    if (stuRoot) {
+      var icWrap = document.createElement("div");
+      icWrap.id = "commsBodyIc";
+      icWrap.innerHTML = '<div class="td-wk-box cm-box cm-box-ic"></div>';
+      var icRoot = stuRoot.cloneNode(true);
+      rpmTwinIds(icRoot, false);
+      icWrap.firstChild.appendChild(icRoot);
+      var icT = icRoot.querySelector(".cm-lt-title"); if (icT) icT.textContent = "Intake texts";
+      var icMore = icRoot.querySelector(".cm-more"); if (icMore) icMore.style.visibility = "hidden";   // Edit + Others are the students' menu
+      ["commsStuList", "cmPaneThread", "cmPaneTo"].forEach(function (id) { var x = icRoot.querySelector("#" + id + "__x"); if (x) x.innerHTML = ""; });
+      var emSec = document.getElementById("tab-emails"), cBody = document.getElementById("commsBody");
+      (emSec || cBody).insertAdjacentElement("afterend", icWrap);
+      // Others: the last box (Intake Emails goes in before it, tabs/emails.js).
+      var oth = document.getElementById("commsOthersPage"), page = document.getElementById("tab-comms");
+      if (oth && page) {
+        var othWrap = document.createElement("div");
+        othWrap.id = "commsBodyOth";
+        othWrap.innerHTML = '<div class="td-wk-box cm-box cm-box-oth cm-on-others"></div>';
+        othWrap.firstChild.appendChild(oth);
+        var on = oth.querySelector(".cm-oth-name");
+        if (on) on.className = "cm-lt-title";   // OTHERS, like STUDENT TEXTS
+        page.appendChild(othWrap);
+      }
+      commsTwin = rpmTwin(COMMS_TWIN_VARS, { stu: stuRoot, ic: icRoot }, "stu", { ic: {
+        commsPaneDetail: null, commsStuEditing: false, commsStuPicked: {}, commsStuShownKeys: [], commsComposing: false,
+        commsToPick: 0, commsToHits: [], commsDraftTo: null, commsOnDraft: false, commsDraftText: "", commsPaneImage: null,
+        commsToTyped: "", icMode: true } });
     }
   }
   if (commsFilter === "students") commsFilter = "all";
@@ -1365,7 +1499,7 @@ function commsMoreMenu(e) {
   _ttWrap = w;
   list.innerHTML =
     (typeof commsStuToggleEdit === "function" ? "<button type='button' class='cash-dd-opt' onclick='_ttMenuClose();commsStuToggleEdit()'>Edit</button>" : "") +
-    "<button type='button' class='cash-dd-opt' onclick='_ttMenuClose();commsShowOthers(true, true)'>Others</button>";
+    "<button type='button' class='cash-dd-opt' onclick='_ttMenuClose();commsShowOthers(true)'>Others</button>";
   list.hidden = false;
   setTimeout(function () { document.addEventListener("mousedown", _ttMenuOut); }, 0);
 }

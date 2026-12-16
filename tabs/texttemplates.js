@@ -130,11 +130,25 @@ function _ttSendBubble(id, key, btn) {
     .then(function (res) {
       if (!res || !res.success) throw new Error(res && res.message || 'Not sent');
       if (win) win.remove();
+      try { _ttShowInComms(s, body); } catch (e) {}   // it went: a drawing hiccup must never say "Not sent"
     })
     .catch(function (e) {
       rpmBusy(panel, btn, false);
       rpmAlert({ title: 'Not sent', message: String(e && e.message || e) });
     });
+}
+// The sent template shows in their Comms thread at once (user, 2026-12-13: "should be
+// automatic"; it used to wait for the next 30-second check). Then a fresh read of the
+// inbox swaps it for the real row, with its delivery status.
+function _ttShowInComms(s, body) {
+  if (typeof commsMessages === 'undefined') return;
+  var key = commsKey(s.number);
+  commsMessages.forEach(function (m) { if (commsKey(m.fromNumber) === key) m.responded = true; });   // the server marks them answered too
+  commsMessages.push({ row: 0, timestamp: new Date().toISOString(), source: 'out', fromNumber: s.number,
+    audioUrl: '', fromName: s.name, student: s.name, body: body, responded: true, status: 'sent' });
+  renderCommsInbox();
+  if (commsPaneDetail && !commsOnDraft && commsKey(commsPaneDetail.fromNumber) === key) commsPaintPane(true);
+  loadCommsInbox();
 }
 // Cmd/Ctrl+Enter in a template bubble sends it, like the Text window did.
 document.addEventListener('keydown', function (e) {

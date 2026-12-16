@@ -350,7 +350,7 @@ body.sb-open .sb-scrim { opacity: 1; pointer-events: auto; }
 /* Every tab in one bordered box like Today's (user, 2026-10-26; Home too).
    Today, Students, To-Do, Notes and Comms make their own boxes; Calendar and Fixed schedule
    are wider than the column, so they stay open. Financial makes its own three boxes (user, 2026-11-15). */
-.tab-panel.active:not(#tab-today):not(#tab-import):not(#tab-todo):not(#tab-notes):not(#tab-studentnotes):not(#tab-calendar):not(#tab-fixedcal):not(#tab-financial2):not(#tab-archive):not(#tab-comms):not(#tab-emails):not(#tab-trial):not(#tab-inquiries):not(#tab-report):not(#tab-dropbox):not(#tab-holidays):not(#tab-reviews):not(#tab-triphistory):not(#tab-tripsummary):not(#tab-payments):not(#tab-audit.au-plates):not(#tab-usage):not(#tab-guitartypes):not(#tab-availability):not(#tab-travel.tv-split) {
+.tab-panel.active:not(#tab-today):not(#tab-import):not(#tab-todo):not(#tab-notes):not(#tab-studentnotes):not(#tab-calendar):not(#tab-fixedcal):not(#tab-financial2):not(#tab-archive):not(#tab-comms):not(:is(#tab-emails,#tab-emailsIc)):not(#tab-trial):not(#tab-inquiries):not(#tab-report):not(#tab-dropbox):not(#tab-holidays):not(#tab-reviews):not(#tab-triphistory):not(#tab-tripsummary):not(#tab-payments):not(#tab-audit.au-plates):not(#tab-usage):not(#tab-guitartypes):not(#tab-availability):not(#tab-travel.tv-split) {
   box-sizing: border-box;   /* background, border, corners, padding, grain, screws: THE BOX at the end of this file (2026-11-06) */   /* was: every tab in Payments' darker shade (user, 2026-10-29); the page's Canva texture inside, same faint (user, 2026-10-29) */
 }
 
@@ -1502,7 +1502,7 @@ input[type="checkbox"]:checked {
 
 /* Comms in the Today tab's look (user, 2026-10-30): one box, link-button
    filters, day headings in red like This Week, one line per message. */
-#commsBody .cm-box { margin-top: 0; }
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box { margin-top: 0; }
 .cm-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 20px; }
 .cm-filters { justify-content: center; }   /* natural-width buttons, centred in the box (user, 2026-11-01; was stretched full width) */
 .cm-f.cm-on { color: var(--t-bright); border-color: color-mix(in srgb, var(--muted) 55%, transparent); background: var(--surface2); }
@@ -4220,10 +4220,10 @@ html body #importBody .im-split > .im-head-card + .im-sec-box { margin-top: 0; }
 #slcBody .slc-scard .db-card-n { font-family: "Bebas Neue", sans-serif; font-size: 20px; letter-spacing: 1.5px; line-height: 1.05; }
 
 /* Comms (user, 2026-11-01): Students fill the page; Others is a window behind a button. */
-#commsBody .cm-stu { margin-top: 8px; }
-#commsBody .cm-col-t { font-family: "Bebas Neue", sans-serif; font-size: 20px; letter-spacing: 1.5px; color: var(--t-bright); margin-bottom: 14px;
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-stu { margin-top: 8px; }
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-col-t { font-family: "Bebas Neue", sans-serif; font-size: 20px; letter-spacing: 1.5px; color: var(--t-bright); margin-bottom: 14px;
   display: flex; align-items: center; justify-content: flex-end; }   /* just New text, right */
-#commsBody .td-wk-title .cm-oth-btn { margin-left: auto; margin-right: 8px; }
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .td-wk-title .cm-oth-btn { margin-left: auto; margin-right: 8px; }
 .cm-oth-acts { display: flex; align-items: center; gap: 10px; }
 .cm-oth-win .cm-filters { justify-content: flex-start; margin-top: 4px; }
 .cm-srow .cm-name { width: 140px; }
@@ -4261,12 +4261,12 @@ html body #importBody .im-split > .im-head-card + .im-sec-box { margin-top: 0; }
 .cm-search { margin: 12px 12px 6px; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface2); color: var(--text);
   font-family: "DM Mono", monospace; font-size: 11px; }
 .cm-search:focus-visible { outline: 1px solid var(--muted); outline-offset: 0; }
-#commsStuList { flex: 1; overflow-y: auto; padding: 4px 8px 8px; scrollbar-width: thin; scrollbar-color: #333 transparent; }
-#commsStuList .cm-conv { margin: 0; padding: 9px 8px; border-radius: 8px; }
-#commsStuList .cm-conv + .cm-conv { border-top: none; border-radius: 8px; }
+:is(#commsStuList,#commsStuList__x) { flex: 1; overflow-y: auto; padding: 4px 8px 8px; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+:is(#commsStuList,#commsStuList__x) .cm-conv { margin: 0; padding: 9px 8px; border-radius: 8px; }
+:is(#commsStuList,#commsStuList__x) .cm-conv + .cm-conv { border-top: none; border-radius: 8px; }
 .cm-conv.cm-sel, .cm-conv.cm-sel:hover { background: color-mix(in srgb, var(--muted) 30%, #131313); }   /* grey (user, 2026-11-01; tried red, green); 45% → 30%, was too bright (user, 2026-11-05) */
 .cm-conv.cm-sel .cm-conv-name { color: var(--t-bright); }
-#commsStuList .cm-conv.cm-sel { box-shadow: inset 0 0 0 1px var(--muted); }   /* border on the picked text, shows the instant it's clicked (user, 2026-11-18) */
+:is(#commsStuList,#commsStuList__x) .cm-conv.cm-sel { box-shadow: inset 0 0 0 1px var(--muted); }   /* border on the picked text, shows the instant it's clicked (user, 2026-11-18) */
 .cm-conv.cm-sel .cm-conv-when, .cm-conv.cm-sel .cm-conv-prev { color: var(--t-normal); }   /* not white (user, 2026-11-05) */
 .cm-conv.cm-sel .cm-ava { background: rgba(255,255,255,0.22); }
 .cm-list-empty, .cm-thread-empty { padding: 16px 8px; text-transform: none; letter-spacing: 0; }
@@ -4287,7 +4287,7 @@ html body #importBody .im-split > .im-head-card + .im-sec-box { margin-top: 0; }
 .cm-newmsg .cm-ava { color: var(--t-normal); }
 .cm-msgr-head { display: flex; justify-content: space-between; align-items: center; height: 36px; box-sizing: border-box; padding: 0 18px; border-bottom: 1px solid var(--border); }
 .cm-to { font-family: "DM Mono", monospace; font-size: 11px; color: var(--t-faint); }
-#cmPaneTo { color: var(--t-normal); margin-left: 4px; }   /* was t-bright, too bright (user, 2026-11-05) */
+:is(#cmPaneTo,#cmPaneTo__x) { color: var(--t-normal); margin-left: 4px; }   /* was t-bright, too bright (user, 2026-11-05) */
 .cm-pane-thread { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; scrollbar-width: thin; scrollbar-color: #333 transparent; }
 .cm-stamp { align-self: center; font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: 0; color: var(--t-faint); margin: 10px 0 4px; }
 .cm-msg { border-radius: 16px; }
@@ -4307,7 +4307,7 @@ html body #importBody .im-split > .im-head-card + .im-sec-box { margin-top: 0; }
 .cm-stu-edit .link-btn { white-space: nowrap; }
 .cm-stu-tools { display: none; gap: 6px; }
 .cm-list-top.editing .cm-stu-tools { display: flex; }
-#cmStuMark:disabled, #cmStuMark:disabled:hover { opacity: .35; cursor: default; }
+:is(#cmStuMark,#cmStuMark__x):disabled, :is(#cmStuMark,#cmStuMark__x):disabled:hover { opacity: .35; cursor: default; }
 .cm-pick { width: 12px; height: 12px; border: 1px solid var(--muted); border-radius: 3px; flex: none; position: relative; box-sizing: border-box; }
 .cm-conv.cm-picked .cm-pick { background: var(--accent); border-color: var(--accent); }
 .cm-conv.cm-picked .cm-pick::after { content: ""; position: absolute; left: 3px; top: 0; width: 3px; height: 7px; border: solid var(--text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -4346,7 +4346,7 @@ html body #importBody .im-split > .im-head-card + .im-sec-box { margin-top: 0; }
 .cm-msgr .cm-ava { font-size: 9px; font-weight: 600; }
 .cm-msgr .cm-search { font-size: 9px; }
 .cm-msgr .cm-to { font-size: 9px; }
-.cm-msgr #cmPaneTo { font-weight: 600; }
+.cm-msgr :is(#cmPaneTo,#cmPaneTo__x) { font-weight: 600; }
 .cm-msgr .cm-msg-t { font-size: 9px; line-height: 1.4; }   /* 14.5 → 12 (user, 2026-11-09) → 10 (2026-11-10) */
 .cm-msgr .cm-stamp { font-size: 9px; font-weight: 500; letter-spacing: 0; }
 .cm-msgr .cm-react-note { font-size: 9px; }
@@ -4374,7 +4374,7 @@ html body #importBody .im-split > .im-head-card + .im-sec-box { margin-top: 0; }
 .cm-ctx { position: fixed; right: auto; width: 170px; z-index: 1000; }
 .cm-ctx .cm-ctx-del { color: var(--accent); }
 .cm-arch-h { margin: 14px 8px 6px; color: var(--muted); }   /* "Archived" heading in Search results (user, 2026-11-04) */
-#commsStuList .cm-conv.cm-arch { opacity: 0.7; }
+:is(#commsStuList,#commsStuList__x) .cm-conv.cm-arch { opacity: 0.7; }
 .cm-msgr.cm-loading { visibility: hidden; }   /* nothing, not "No conversations", until the first load (user, 2026-11-04) */
 .cm-msgr.cm-loading { position: relative; }
 .cm-msgr .cm-loadmsg { display: none; }   /* was .cm-wait, which also hid every unanswered conversation (2026-11-06) */
@@ -4709,8 +4709,8 @@ html body .header .hdr-mag { right: 23.5px; }
 .tt-x { padding: 4px 8px; }
 
 /* Announcements (user, 2026-11-05): one text to all students + who confirmed, in Trip Summary's look. */
-#commsBody .td-wk-title .cm-ann-btn { margin-left: auto; margin-right: 8px; }
-#commsBody .td-wk-title .cm-ann-btn + .cm-oth-btn { margin-left: 0; }
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .td-wk-title .cm-ann-btn { margin-left: auto; margin-right: 8px; }
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .td-wk-title .cm-ann-btn + .cm-oth-btn { margin-left: 0; }
 .ann-win { width: min(640px, 94vw); }
 .td-student.cm-win.ann-win { padding-left: 28px; padding-right: 28px; }
 .td-student.cm-win.ann-win { overflow-x: hidden; }   /* no sideways scrollbar from the rows' hidden tooltips (2026-11-06) */   /* more room from the sides (user, 2026-11-06; was 20px like Comms windows) */
@@ -4847,7 +4847,7 @@ textarea.cm-reply.ann-text:focus-visible { outline: none; }
   --rpm-box-ring: 0 0 0 2px #1e1e1e, 0 0 0 3px #2c2c2c;   /* screwed metal plates: the amp's double line, half as thick (user, 2026-11-06) */
   --rpm-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.92 0 0 0 0 0.8 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23p)'/%3E%3C/svg%3E");
 }
-html body .tab-panel.active:not(#tab-today):not(#tab-import):not(#tab-todo):not(#tab-notes):not(#tab-studentnotes):not(#tab-calendar):not(#tab-fixedcal):not(#tab-financial2):not(#tab-archive):not(#tab-comms):not(#tab-emails):not(#tab-trial):not(#tab-inquiries):not(#tab-report):not(#tab-dropbox):not(#tab-holidays):not(#tab-reviews):not(#tab-triphistory):not(#tab-tripsummary):not(#tab-payments):not(#tab-audit.au-plates):not(#tab-usage):not(#tab-guitartypes):not(#tab-availability):not(#tab-travel.tv-split),
+html body .tab-panel.active:not(#tab-today):not(#tab-import):not(#tab-todo):not(#tab-notes):not(#tab-studentnotes):not(#tab-calendar):not(#tab-fixedcal):not(#tab-financial2):not(#tab-archive):not(#tab-comms):not(:is(#tab-emails,#tab-emailsIc)):not(#tab-trial):not(#tab-inquiries):not(#tab-report):not(#tab-dropbox):not(#tab-holidays):not(#tab-reviews):not(#tab-triphistory):not(#tab-tripsummary):not(#tab-payments):not(#tab-audit.au-plates):not(#tab-usage):not(#tab-guitartypes):not(#tab-availability):not(#tab-travel.tv-split),
 html body .td-wk-box,
 html body .cr.rpm-rack,
 html body #importBody .im-split > :is(.im-sec-box, .im-head-card) {
@@ -4857,7 +4857,7 @@ html body #importBody .im-split > :is(.im-sec-box, .im-head-card) {
   box-shadow: var(--rpm-box-ring);   /* Home's double border: dark amp-body ring + outer line (user, 2026-11-06) */
 }
 /* the ring sits 5px outside: every box 4px in from the column, like Home and the header */
-html body .tab-panel.active:not(#tab-today):not(#tab-import):not(#tab-todo):not(#tab-notes):not(#tab-studentnotes):not(#tab-calendar):not(#tab-fixedcal):not(#tab-financial2):not(#tab-archive):not(#tab-comms):not(#tab-emails):not(#tab-trial):not(#tab-inquiries):not(#tab-report):not(#tab-dropbox):not(#tab-holidays):not(#tab-reviews):not(#tab-triphistory):not(#tab-tripsummary):not(#tab-payments):not(#tab-audit.au-plates):not(#tab-usage):not(#tab-guitartypes):not(#tab-availability):not(#tab-travel.tv-split),
+html body .tab-panel.active:not(#tab-today):not(#tab-import):not(#tab-todo):not(#tab-notes):not(#tab-studentnotes):not(#tab-calendar):not(#tab-fixedcal):not(#tab-financial2):not(#tab-archive):not(#tab-comms):not(:is(#tab-emails,#tab-emailsIc)):not(#tab-trial):not(#tab-inquiries):not(#tab-report):not(#tab-dropbox):not(#tab-holidays):not(#tab-reviews):not(#tab-triphistory):not(#tab-tripsummary):not(#tab-payments):not(#tab-audit.au-plates):not(#tab-usage):not(#tab-guitartypes):not(#tab-availability):not(#tab-travel.tv-split),
 html body #importBody .im-split > :is(.im-sec-box, .im-head-card) { margin-left: 4px; margin-right: 4px; }
 html body .td-wk-box { width: calc(100% - 8px); }
 html body .cr.rpm-rack { margin-left: 4px !important; margin-right: 4px !important; }
@@ -4961,7 +4961,7 @@ html body .header .hdr-back:disabled:hover .hdr-home-i { background: var(--muted
    To bring them back, delete this block (or "go back to plate-glow"). */
 body::before, body::after { display: none; }
 /* Templates / Announcements / Confirmations / Others inside the Student Phone Line box, top right (user, 2026-11-08; was a rack above the box) */
-#commsBody .cm-box { position: relative; }
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box { position: relative; }
 .cm-box-btns { position: absolute; top: 40px; right: 40px; z-index: 30; display: flex; gap: 10px; align-items: center; }
 .cm-box-btns .link-btn.lit { color: var(--red, #e0533f); border-color: currentColor; }   /* Others while one waits */
 /* Square push buttons, caption under (user, 2026-11-10: the Calendar rack's Birthdays / Doctors look; "a special window"). */
@@ -4992,87 +4992,87 @@ html body .cm-box-btns { gap: 26px; align-items: flex-end; top: 30px; }   /* cap
 .cm-knob.lit { box-shadow: 0 0 11px rgba(212,176,103,.85), 0 2px 4px #000, inset 0 1px 0 rgba(255,255,255,.1); }
 /* Knobs evenly spaced like the amp's (user, 2026-11-10): every column the same width, so centres sit 90px apart
    (the amp's 60 is too tight for ANNOUNCEMENTS); was gap 26 between caption-wide columns (92 / 89). */
-html body #commsBody .cm-headbox .cm-box-btns { gap: 0; }
-html body #commsBody .cm-headbox .cm-pcol { width: 90px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .cm-box-btns { gap: 0; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .cm-pcol { width: 90px; }
 /* The gear knob (user, 2026-11-10 picture; drawn in commsKnobSvg): the old round knob's paint off, the SVG is the knob. */
-html body #commsBody .cm-knob { width: 30px; height: 30px; margin: 2px 0 0; background: none; box-shadow: none; border-radius: 50%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }
-html body #commsBody .cm-knob::before, html body #commsBody .cm-knob::after { display: none; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-knob { width: 30px; height: 30px; margin: 2px 0 0; background: none; box-shadow: none; border-radius: 50%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-knob::before, html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-knob::after { display: none; }
 .cm-knob svg { display: block; }
 .cm-knob .cm-kg { transform-box: view-box; transform-origin: 20px 22px; transition: transform .2s; }
 .tt-menu:has(> .cash-dd-list:not([hidden])) .cm-knob .cm-kg { transform: rotate(90deg); }
 .cm-knob:hover .cm-kg rect { fill: #fff; }
-html body #commsBody .cm-knob.lit { box-shadow: none; filter: drop-shadow(0 0 5px rgba(212,176,103,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.7)); }   /* Others while one waits */
-html body #commsBody .cm-pcol:has(.cm-knob) { gap: 6px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-knob.lit { box-shadow: none; filter: drop-shadow(0 0 5px rgba(212,176,103,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.7)); }   /* Others while one waits */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-pcol:has(.cm-knob) { gap: 6px; }
 .cm-pcol:has(.cm-knob.lit) .cm-pcap { color: #a8a8a8; }
 /* the Comms list's whites toned down (user, 2026-11-08: "left side whites"): names no brighter than --t-normal, previews faint (selected row keeps its grey) */
-#commsStuList .cm-conv .cm-conv-name, #commsStuList .cm-conv.cm-wait .cm-conv-name, #commsStuList .cm-conv.cm-sel .cm-conv-name { color: var(--t-normal); }
-#commsStuList .cm-conv .cm-conv-prev, #commsStuList .cm-conv.cm-wait .cm-conv-prev { color: var(--t-faint); }
-#commsStuList .cm-ava { color: var(--t-normal); }
-#commsBody .cm-page-icon { margin-bottom: 32px; }   /* more space between the phone icon and the list (user, 2026-11-08; was 16) */
-#commsBody .cm-headbox { position: relative; flex: none; margin-bottom: 40px; }   /* the top box: title, icon, scope, knobs; gap 40px (user, 2026-11-10: "more" than the racks' 22) */
+:is(#commsStuList,#commsStuList__x) .cm-conv .cm-conv-name, :is(#commsStuList,#commsStuList__x) .cm-conv.cm-wait .cm-conv-name, :is(#commsStuList,#commsStuList__x) .cm-conv.cm-sel .cm-conv-name { color: var(--t-normal); }
+:is(#commsStuList,#commsStuList__x) .cm-conv .cm-conv-prev, :is(#commsStuList,#commsStuList__x) .cm-conv.cm-wait .cm-conv-prev { color: var(--t-faint); }
+:is(#commsStuList,#commsStuList__x) .cm-ava { color: var(--t-normal); }
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-page-icon { margin-bottom: 32px; }   /* more space between the phone icon and the list (user, 2026-11-08; was 16) */
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox { position: relative; flex: none; margin-bottom: 40px; }   /* the top box: title, icon, scope, knobs; gap 40px (user, 2026-11-10: "more" than the racks' 22) */
 /* The top box = the rack's size, 75px tall (user, 2026-11-10; was 150): title + icon centred, scope and knobs centred on it. */
-html body #commsBody .cm-headbox { box-sizing: border-box; height: 75px; padding-top: 24.5px;   /* the title alone, centred in 75 (was 9px with the icon under it) */ padding-bottom: 0; margin-top: 0; }   /* margin-top 0: a box rule gave it 34px, so the gap above was 56 not the racks' 22 */
-html body #commsBody .cm-headbox .cm-page-icon { display: none; }   /* no phone icon (user, 2026-11-10: "lose the icon") */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox { box-sizing: border-box; height: 75px; padding-top: 24.5px;   /* the title alone, centred in 75 (was 9px with the icon under it) */ padding-bottom: 0; margin-top: 0; }   /* margin-top 0: a box rule gave it 34px, so the gap above was 56 not the racks' 22 */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .cm-page-icon { display: none; }   /* no phone icon (user, 2026-11-10: "lose the icon") */
 .cm-title-icon { display: inline-block; margin-left: 10px; color: var(--muted); line-height: 0; vertical-align: -7px; }   /* the phone icon beside TWILIO (user, 2026-11-10; was the number) */
 .cm-title-icon .win-icon { height: 28px; width: auto; }   /* bigger (user, 2026-11-10; was 20) */
-html body #commsBody .cm-headbox .td-wk-title { margin-bottom: 0; }
-html body #commsBody .cm-headbox .cm-scope { top: 7.5px; }   /* the round 58px meter, centred in 75 */
-html body #commsBody .cm-headbox .cm-box-btns { top: 13px; right: 138px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .td-wk-title { margin-bottom: 0; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .cm-scope { top: 7.5px; }   /* the round 58px meter, centred in 75 */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .cm-box-btns { top: 13px; right: 138px; }
 /* Four knobs while a trip is active (Active Trips, user 2026-12-06): narrower columns, a touch right, so they clear the centred Texts / Emails switch */
-html body #commsBody .cm-headbox .cm-box-btns:has(#cmTripCol:not([hidden])) { right: 128px; }
-html body #commsBody .cm-headbox .cm-box-btns:has(#cmTripCol:not([hidden])) .cm-pcol { width: 78px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .cm-box-btns:has(#cmTripCol:not([hidden])) { right: 128px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .cm-box-btns:has(#cmTripCol:not([hidden])) .cm-pcol { width: 78px; }
 html body #ctOverlay .ct-card + .ct-card { margin-top: 40px; padding-top: 30px; border-top: 1px solid var(--border); }   /* two trips at once: a line between them */
-html body #commsBody .cm-headbox .cm-scope { left: auto; right: 44px; transform: none; }   /* centred under the VU meter (VU 66 wide at 40px in → centre 73px in; 73 - 29) */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .cm-scope { left: auto; right: 44px; transform: none; }   /* centred under the VU meter (VU 66 wide at 40px in → centre 73px in; 73 - 29) */
 /* Legs like the rack's (user, 2026-11-10: "put legs and align to bottom"): the rack's two feet, 46px in, hanging from the box's
    3px ring and standing on the panes box's ring (so the gap = 21px, was 40). */
-html body #commsBody .cm-headbox { margin-bottom: 18px; }   /* feet stand on the panes box's border (no ring now) */
-html body #commsBody .cm-box { box-shadow: none; }   /* the panes box: one border, no ring around it (user, 2026-11-10: "one border not double") */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox { margin-bottom: 18px; }   /* feet stand on the panes box's border (no ring now) */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box { box-shadow: none; }   /* the panes box: one border, no ring around it (user, 2026-11-10: "one border not double") */
 /* The panes ARE the box (user, 2026-11-10: "maybe this should be the full conversation box"): no padding or screws around
    the two panes, the box's own border is the conversation's border, the panes fill it. */
-html body #commsBody .cm-box { padding: 0; overflow: hidden; display: flex; flex-direction: column; }   /* it grows to the page bottom (rpm-fill); the panes grow with it */
-html body #commsBody .cm-box > .td-bolt { display: none; }
-html body #commsBody .cm-box > .cm-stu { margin: 0; flex: 1 0 auto; display: flex; flex-direction: column; }   /* never shrinks below the panes (1 1 0 collapsed the box to nothing on a big screen, b1292) */
-html body #commsBody .cm-box .cm-msgr { border: none; border-radius: 0; flex: 1 0 auto; }   /* fills the box (was its own screen-height calc) */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box { padding: 0; overflow: hidden; display: flex; flex-direction: column; }   /* it grows to the page bottom (rpm-fill); the panes grow with it */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box > .td-bolt { display: none; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box > .cm-stu { margin: 0; flex: 1 0 auto; display: flex; flex-direction: column; }   /* never shrinks below the panes (1 1 0 collapsed the box to nothing on a big screen, b1292) */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box .cm-msgr { border: none; border-radius: 0; flex: 1 0 auto; }   /* fills the box (was its own screen-height calc) */
 /* A top bar like Messages (user, 2026-11-10: "top part can be menu, like iMessage"): Edit + compose on the list side,
    To: on the conversation side, one height and one shade across both, a line under it; Search sits under the bar. */
-html body #commsBody .cm-box .cm-msgr-list { padding: 0; }
-html body #commsBody .cm-box .cm-list-top, html body #commsBody .cm-box .cm-msgr-head { box-sizing: border-box; height: 48px; min-height: 48px;
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box .cm-msgr-list { padding: 0; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box .cm-list-top, html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box .cm-msgr-head { box-sizing: border-box; height: 48px; min-height: 48px;
   background: #151515; border-bottom: 1px solid var(--border); }
-html body #commsBody .cm-box .cm-list-top { padding: 0 16px 0 18px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box .cm-list-top { padding: 0 16px 0 18px; }
 /* ⋯ menu button where EDIT was (user, 2026-11-10); EDIT itself only shows as Done while editing, and ⋯ hides then. */
 .cm-more { position: relative; display: flex; align-items: center; }
 .cm-more-btn { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: color-mix(in srgb, var(--surface2) 50%, var(--surface));
   color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .cm-more-btn:hover { color: var(--t-normal); border-color: color-mix(in srgb, var(--muted) 55%, transparent); }
-html body #commsBody .cm-more .cash-dd-list { left: 0 !important; right: auto !important; transform: none; width: 150px; top: calc(100% + 6px); }   /* opens to the right, under the button */
-html body #commsBody .cm-list-top:not(.editing) #cmStuEdit { display: none; }
-html body #commsBody .cm-list-top.editing .cm-more { display: none; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-more .cash-dd-list { left: 0 !important; right: auto !important; transform: none; width: 150px; top: calc(100% + 6px); }   /* opens to the right, under the button */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top:not(.editing) :is(#cmStuEdit,#cmStuEdit__x) { display: none; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top.editing .cm-more { display: none; }
 /* ⋯ smaller, compose a bit bigger, both the same grey (user, 2026-11-12) */
-html body #commsBody .cm-more-btn { width: 22px; height: 22px; font-size: 12px; }
-html body #commsBody .cm-list-top .cm-compose { color: var(--muted); }
-html body #commsBody .cm-list-top .cm-compose:hover { color: var(--t-normal); background: none; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-more-btn { width: 22px; height: 22px; font-size: 12px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top .cm-compose { color: var(--muted); }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top .cm-compose:hover { color: var(--t-normal); background: none; }
 /* The bar and its line run the full width even before a conversation is picked (user, 2026-11-10: "a divider all the way through, 3 distinct sections"):
    comms.js hides the head (inline visibility) until a click; the bar stays, only its contents hide. */
-html body #commsBody .cm-box .cm-msgr:not(.cm-loading) .cm-msgr-head { visibility: visible !important; }   /* not while loading: the whole box stays hidden till it's ready (fix 2026-11-11) */
-html body #commsBody .cm-box .cm-msgr:not(.cm-loading) .cm-msgr-head[style*="hidden"] > * { visibility: hidden; }
-html body #commsBody .cm-conv:not(.cm-picked) .cm-pick { border-color: #464646; }   /* Edit's tick boxes dimmer (user, 2026-11-10: "too bright"; were --muted) */
-html body #commsBody .cm-headbox .cm-pcap { font-weight: 500; color: #6e6e6e; }   /* the rack captions' weight + grey (user, 2026-11-10; were 400 / --muted) */
-html body #commsBody .cm-headbox .cm-pcol:has(.lit) .cm-pcap { color: #a8a8a8; }   /* Others still brightens while one waits */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box .cm-msgr:not(.cm-loading) .cm-msgr-head { visibility: visible !important; }   /* not while loading: the whole box stays hidden till it's ready (fix 2026-11-11) */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box .cm-msgr:not(.cm-loading) .cm-msgr-head[style*="hidden"] > * { visibility: hidden; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-conv:not(.cm-picked) .cm-pick { border-color: #464646; }   /* Edit's tick boxes dimmer (user, 2026-11-10: "too bright"; were --muted) */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .cm-pcap { font-weight: 500; color: #6e6e6e; }   /* the rack captions' weight + grey (user, 2026-11-10; were 400 / --muted) */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .cm-pcol:has(.lit) .cm-pcap { color: #a8a8a8; }   /* Others still brightens while one waits */
 .cm-ctx .cm-new-opt:disabled { color: var(--muted); cursor: default; }   /* Sending… / Already in Student Notes */
 .cm-ctx .cm-new-opt.cm-ctx-bad { color: var(--accent); }
 /* A text already in Student Notes: a thin amber border round the bubble (user, 2026-11-11; tried an icon beside it, then a green dot). */
 html body .cm-msg.in.cm-noted { border-color: #9a7836; }   /* amber, 1px, no glow, dimmer (user, 2026-11-11: "not that thick", "not that bright"; was #d4a54a) */
-html body #tab-emails .em-text.em-noted { box-shadow: inset 0 0 0 1px #9a7836; border-radius: 6px; }   /* an email with a Student Note from it: the texts' amber edge, inside so nothing moves (user, 2026-11-30) */
+html body :is(#tab-emails,#tab-emailsIc) .em-text.em-noted { box-shadow: inset 0 0 0 1px #9a7836; border-radius: 6px; }   /* an email with a Student Note from it: the texts' amber edge, inside so nothing moves (user, 2026-11-30) */
 html body .cm-ctx { min-width: 0; width: auto; padding: 3px 0; }
 html body .cm-ctx .cm-new-opt { font-size: 9px; padding: 5px 12px; }   /* right-click menus (Add to notes, Mark answered, Archive) sized like the pane text (user, 2026-11-11: "too big") */
 .cm-ctx-arw { font-size: 18px; line-height: 0; vertical-align: -2px; margin-right: 3px; }   /* the → bigger than the words (user, 2026-11-11) */
-html body #commsBody .cm-box .cm-search-wrap { margin: 12px 12px 6px; }
-html body #commsBody .cm-headbox::after { content: ""; position: absolute; left: 46px; right: 46px; bottom: -18px; height: 14px; pointer-events: none;
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box .cm-search-wrap { margin: 12px 12px 6px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox::after { content: ""; position: absolute; left: 46px; right: 46px; bottom: -18px; height: 14px; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2734%27 height=%2714%27%3E%3Cpath d=%27M0 0H34L31.5 11.5Q30.8 14 28 14H6Q3.2 14 2.5 11.5Z%27 fill=%27%23101010%27 stroke=%27%231e1e1e%27/%3E%3C/svg%3E") left center / 34px 14px no-repeat, url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2734%27 height=%2714%27%3E%3Cpath d=%27M0 0H34L31.5 11.5Q30.8 14 28 14H6Q3.2 14 2.5 11.5Z%27 fill=%27%23101010%27 stroke=%27%231e1e1e%27/%3E%3C/svg%3E") right center / 34px 14px no-repeat; }
-#commsBody .cm-scope { position: absolute; left: 50%; top: 34px; transform: translateX(-50%); line-height: 0; pointer-events: none; filter: drop-shadow(0 1px 1px #000); }   /* the green phase scope, VU size + frame, centred in the title row (user, 2026-11-10) */
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-scope { position: absolute; left: 50%; top: 34px; transform: translateX(-50%); line-height: 0; pointer-events: none; filter: drop-shadow(0 1px 1px #000); }   /* the green phase scope, VU size + frame, centred in the title row (user, 2026-11-10) */
 /* Tighter head (user, 2026-11-10: "tighten up"): title→icon 16→8, icon→line 32→20, line→panes 25→20. */
-#commsBody .td-wk-title { margin-bottom: 8px; }
-html body #commsBody .cm-page-icon { margin-bottom: 20px; }
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .td-wk-title { margin-bottom: 8px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-page-icon { margin-bottom: 20px; }
 /* ALERT LIGHTS (user, 2026-11-08): Comms / Emails / Initiate glow gold while something waits (core/nav.js).
    Rack button = gold face; amp knob = soft gold glow only, pointer + caption stay normal grey (user: gold, not red; rack less bright, amp knob stays bright). Delete this block to undo. */
 .hr-pb.rpm-alert { background: linear-gradient(#b39558, #7a6232); box-shadow: 0 0 6px rgba(212,176,103,.25), inset 0 1px 0 rgba(255,255,255,.18); }
@@ -5484,22 +5484,22 @@ html body .header .amp-power.off::before { background: linear-gradient(#2a1513, 
 #imLogWin .im-pills.im-words .im-pill.done, #imLogWin .im-pills.im-words .im-pill.done:hover:where(:not(:disabled)) { color: var(--t-normal); }
 
 /* Others = a page inside Comms (user, 2026-11-11; was a window): it takes the panes' place in the box. */
-html body #commsBody .cm-box:not(.cm-on-others) > .cm-oth-page { display: none; }
-html body #commsBody .cm-box.cm-on-others > .cm-stu { display: none; }
-html body #commsBody .cm-box > .cm-oth-page { flex: 1 0 auto; display: flex; flex-direction: column; min-height: max(420px, calc(calc(var(--vh) * 100) - 513px)); }
-html body #commsBody .cm-oth-top { box-sizing: border-box; height: 48px; min-height: 48px; display: flex; align-items: center; justify-content: space-between;
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box:not(.cm-on-others) > .cm-oth-page { display: none; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box.cm-on-others > .cm-stu { display: none; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box > .cm-oth-page { flex: 1 0 auto; display: flex; flex-direction: column; min-height: max(420px, calc(calc(var(--vh) * 100) - 513px)); }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-oth-top { box-sizing: border-box; height: 48px; min-height: 48px; display: flex; align-items: center; justify-content: space-between;
   padding: 0 16px 0 18px; background: #151515; border-bottom: 1px solid var(--border); }
-html body #commsBody .cm-oth-name { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: var(--t-normal); }
-html body #commsBody .cm-oth-body { padding: 14px 20px 22px; }
-html body #commsBody .cm-oth-page .cm-filters { justify-content: flex-start; margin-top: 0; }
-html body #commsBody .cm-oth-page .field-label { display: block; margin: 0 0 8px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-oth-name { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: var(--t-normal); }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-oth-body { padding: 14px 20px 22px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-oth-page .cm-filters { justify-content: flex-start; margin-top: 0; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-oth-page .field-label { display: block; margin: 0 0 8px; }
 /* The red guitar in the student page's top card, centred in the empty middle; clicks pass through (user, 2026-11-11) */
 #importBody .im-split > .im-head-card { position: relative; }
 #importBody .im-split > .im-head-card > .im-head-art { position: absolute; right: 150px; top: 58%; height: 60%; width: auto; transform: translateY(-50%); filter: brightness(.66) saturate(.85); pointer-events: none; user-select: none; }   /* dimmed toward the logo's muted red (user, 2026-11-11) */
 #importBody .im-split > .im-head-card > .im-head-art[src$="student-acoustic.png"] { height: 66%; top: 57%; filter: brightness(.55) saturate(.4); }   /* acoustic guitar: smaller + dimmer + less colour (user, 2026-11-12) */
 /* Comms TWILIO title engraved like the header name, phone icon dimmed (user, 2026-11-12). Delete to undo. */
-html body #commsBody .cm-headbox .td-wk-title, html body #commsBody .cm-headbox .td-wk-title * { text-shadow: 0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07); }
-html body #commsBody .cm-title-icon { opacity: .45; filter: drop-shadow(0 -1px 0 rgba(0,0,0,.85)) drop-shadow(0 1px 0 rgba(255,255,255,.09)); }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .td-wk-title, html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-headbox .td-wk-title * { text-shadow: 0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07); }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-title-icon { opacity: .45; filter: drop-shadow(0 -1px 0 rgba(0,0,0,.85)) drop-shadow(0 1px 0 rgba(255,255,255,.09)); }
 
 /* CONTENT SCALE (user, 2026-11-12): at 175% browser zoom the amp reads right but everything inside the boxes read one size up.
    One knob: the inside of every tab box and every window at 86% (= what 150% looks like); the amp, header and box frames stay.
@@ -5525,103 +5525,103 @@ html body #tab-audit > :is(#imAuditView, #payAuditView) { zoom: var(--content-sc
 #imLogWin#imLogWin :is(.ll-add, .im-link-add):hover:where(:not(:disabled)) { color: var(--text); }
 /* EMAILS (2026-11-12, user): like Mail — sidebar (Students, G Business) | list | the open email.
    Reuses the Comms pieces (.cm-msgr, .cm-conv rows, .cm-msgr-input reply); only what differs is here. */
-#tab-emails .em-msgr { margin-top: 18px; grid-template-columns: 190px minmax(250px, 30%) 1fr; height: max(460px, calc(var(--vh) * 100 - 420px)); }
-#tab-emails .em-side { display: flex; flex-direction: column; gap: 2px; padding: 0 8px; border-right: 1px solid var(--border); background: color-mix(in srgb, var(--box) 70%, #000); }
-#tab-emails .em-side-head { height: 48px; display: flex; align-items: flex-end; padding: 0 8px 8px; box-sizing: border-box; font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-faint); }
-#tab-emails .em-box { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 6px; background: none; color: var(--t-normal); cursor: pointer; text-align: left;
+:is(#tab-emails,#tab-emailsIc) .em-msgr { margin-top: 18px; grid-template-columns: 190px minmax(250px, 30%) 1fr; height: max(460px, calc(var(--vh) * 100 - 420px)); }
+:is(#tab-emails,#tab-emailsIc) .em-side { display: flex; flex-direction: column; gap: 2px; padding: 0 8px; border-right: 1px solid var(--border); background: color-mix(in srgb, var(--box) 70%, #000); }
+:is(#tab-emails,#tab-emailsIc) .em-side-head { height: 48px; display: flex; align-items: flex-end; padding: 0 8px 8px; box-sizing: border-box; font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t-faint); }
+:is(#tab-emails,#tab-emailsIc) .em-box { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 6px; background: none; color: var(--t-normal); cursor: pointer; text-align: left;
   font-family: "DM Mono", monospace; font-size: 12px; }
-#tab-emails .em-box svg { flex: none; color: var(--accent); }
-#tab-emails .em-box:hover { background: var(--surface2); }
-#tab-emails .em-box.cm-on { background: var(--accent); color: var(--t-bright); }   /* the picked mailbox, Mail's red row */
-#tab-emails .em-box.cm-on svg { color: var(--t-bright); }
-#tab-emails .em-box-name { flex: 1; }
-#tab-emails .em-box-n { font-size: 11px; color: var(--t-faint); }
-#tab-emails .em-box-n:not(:empty) { padding: 1px 7px; border-radius: 9px; background: var(--surface2); color: var(--t-normal); }
-#tab-emails .em-box.cm-on .em-box-n:not(:empty) { background: rgba(0,0,0,0.25); color: var(--t-bright); }
-#tab-emails .em-list-top { flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; height: 48px; min-height: 48px; padding: 0 12px; margin: 0; background: #151515; border-bottom: 1px solid var(--border); }
-#tab-emails .em-list-title { font-family: "DM Mono", monospace; font-size: 12px; color: var(--t-bright); }
-#tab-emails .em-list-note { font-family: "DM Mono", monospace; font-size: 10px; color: var(--t-faint); }
-#tab-emails .em-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 12px; scrollbar-width: thin; scrollbar-color: #333 transparent; }
-#tab-emails .em-list .cm-conv { margin: 0 -4px; padding: 10px 4px; }
-#tab-emails .cm-conv.em-on { background: var(--surface2); }
-#tab-emails .cm-conv .em-subj { font-family: "DM Mono", monospace; font-size: 11px; color: var(--t-normal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#tab-emails .cm-conv.cm-wait .em-subj { color: var(--t-bright); }
+:is(#tab-emails,#tab-emailsIc) .em-box svg { flex: none; color: var(--accent); }
+:is(#tab-emails,#tab-emailsIc) .em-box:hover { background: var(--surface2); }
+:is(#tab-emails,#tab-emailsIc) .em-box.cm-on { background: var(--accent); color: var(--t-bright); }   /* the picked mailbox, Mail's red row */
+:is(#tab-emails,#tab-emailsIc) .em-box.cm-on svg { color: var(--t-bright); }
+:is(#tab-emails,#tab-emailsIc) .em-box-name { flex: 1; }
+:is(#tab-emails,#tab-emailsIc) .em-box-n { font-size: 11px; color: var(--t-faint); }
+:is(#tab-emails,#tab-emailsIc) .em-box-n:not(:empty) { padding: 1px 7px; border-radius: 9px; background: var(--surface2); color: var(--t-normal); }
+:is(#tab-emails,#tab-emailsIc) .em-box.cm-on .em-box-n:not(:empty) { background: rgba(0,0,0,0.25); color: var(--t-bright); }
+:is(#tab-emails,#tab-emailsIc) .em-list-top { flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; height: 48px; min-height: 48px; padding: 0 12px; margin: 0; background: #151515; border-bottom: 1px solid var(--border); }
+:is(#tab-emails,#tab-emailsIc) .em-list-title { font-family: "DM Mono", monospace; font-size: 12px; color: var(--t-bright); }
+:is(#tab-emails,#tab-emailsIc) .em-list-note { font-family: "DM Mono", monospace; font-size: 10px; color: var(--t-faint); }
+:is(#tab-emails,#tab-emailsIc) .em-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 12px; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+:is(#tab-emails,#tab-emailsIc) .em-list .cm-conv { margin: 0 -4px; padding: 10px 4px; }
+:is(#tab-emails,#tab-emailsIc) .cm-conv.em-on { background: var(--surface2); }
+:is(#tab-emails,#tab-emailsIc) .cm-conv .em-subj { font-family: "DM Mono", monospace; font-size: 11px; color: var(--t-normal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#tab-emails,#tab-emailsIc) .cm-conv.cm-wait .em-subj { color: var(--t-bright); }
 /* The open email's head, Mail's: round initial, sender, subject, To: — the time top right. */
-#tab-emails .em-head { height: auto; min-height: 48px; padding: 14px 18px; align-items: flex-start; justify-content: flex-start; gap: 12px; background: #151515; }
-#tab-emails .em-head:empty { visibility: visible; }   /* the bar stays even with nothing open: one top row across (user, 2026-11-13) */
-#tab-emails .em-head .cm-ava { width: 38px; height: 38px; font-size: 13px; }
-#tab-emails .em-head-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-family: "DM Mono", monospace; }
-#tab-emails .em-head-from { font-size: 13px; color: var(--t-bright); }
-#tab-emails .em-head-subj { font-size: 12px; color: var(--t-normal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#tab-emails .em-head-to { font-size: 11px; color: var(--t-faint); }
-#tab-emails .em-head-when { flex: none; font-family: "DM Mono", monospace; font-size: 11px; color: var(--t-faint); }
-#tab-emails .em-read { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#tab-emails .em-pick { margin: auto; }
-#tab-emails #emReplyBar[hidden] { display: none; }
-#tab-emails .em-read { background: var(--surface2); }   /* the grey screen (user, 2026-11-12: "gray screen and text", no bubble) */
-#tab-emails .em-text { padding: 20px 22px; font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.6; color: var(--t-normal); white-space: pre-wrap; word-break: break-word; overflow-y: auto; }
-#tab-emails .em-text a { color: #8fb0d8; }
-#tab-emails .em-status { padding: 16px 18px; }
-#tab-emails .em-status:empty { display: none; }
-#tab-emails .cm-msgr-conv { min-width: 0; }   /* the long subject line can't push the email past the box edge */
-#tab-emails .em-text { overflow-wrap: anywhere; }
-#tab-emails .em-head-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-#tab-emails .em-gmail { font-size: 10px; }   /* replies happen in Gmail (user, 2026-11-12: the tab is a glance) */
+:is(#tab-emails,#tab-emailsIc) .em-head { height: auto; min-height: 48px; padding: 14px 18px; align-items: flex-start; justify-content: flex-start; gap: 12px; background: #151515; }
+:is(#tab-emails,#tab-emailsIc) .em-head:empty { visibility: visible; }   /* the bar stays even with nothing open: one top row across (user, 2026-11-13) */
+:is(#tab-emails,#tab-emailsIc) .em-head .cm-ava { width: 38px; height: 38px; font-size: 13px; }
+:is(#tab-emails,#tab-emailsIc) .em-head-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-family: "DM Mono", monospace; }
+:is(#tab-emails,#tab-emailsIc) .em-head-from { font-size: 13px; color: var(--t-bright); }
+:is(#tab-emails,#tab-emailsIc) .em-head-subj { font-size: 12px; color: var(--t-normal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#tab-emails,#tab-emailsIc) .em-head-to { font-size: 11px; color: var(--t-faint); }
+:is(#tab-emails,#tab-emailsIc) .em-head-when { flex: none; font-family: "DM Mono", monospace; font-size: 11px; color: var(--t-faint); }
+:is(#tab-emails,#tab-emailsIc) .em-read { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+:is(#tab-emails,#tab-emailsIc) .em-pick { margin: auto; }
+:is(#tab-emails,#tab-emailsIc) :is(#emReplyBar,#emReplyBar__x)[hidden] { display: none; }
+:is(#tab-emails,#tab-emailsIc) .em-read { background: var(--surface2); }   /* the grey screen (user, 2026-11-12: "gray screen and text", no bubble) */
+:is(#tab-emails,#tab-emailsIc) .em-text { padding: 20px 22px; font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.6; color: var(--t-normal); white-space: pre-wrap; word-break: break-word; overflow-y: auto; }
+:is(#tab-emails,#tab-emailsIc) .em-text a { color: #8fb0d8; }
+:is(#tab-emails,#tab-emailsIc) .em-status { padding: 16px 18px; }
+:is(#tab-emails,#tab-emailsIc) .em-status:empty { display: none; }
+:is(#tab-emails,#tab-emailsIc) .cm-msgr-conv { min-width: 0; }   /* the long subject line can't push the email past the box edge */
+:is(#tab-emails,#tab-emailsIc) .em-text { overflow-wrap: anywhere; }
+:is(#tab-emails,#tab-emailsIc) .em-head-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+:is(#tab-emails,#tab-emailsIc) .em-gmail { font-size: 10px; }   /* replies happen in Gmail (user, 2026-11-12: the tab is a glance) */
 /* One top row across all three columns, the open email's head height (user, 2026-11-13): same height, same shade, one line under it. */
-#tab-emails { --em-top: 80px; }
-#tab-emails .em-side-head { height: var(--em-top); margin: 0 -8px 6px; padding: 0 16px; align-items: center; background: #151515; border-bottom: 1px solid var(--border); }
-#tab-emails .em-list-top { height: var(--em-top); min-height: var(--em-top); padding: 0 14px; gap: 4px; }
-#tab-emails .em-head { box-sizing: border-box; height: var(--em-top); min-height: var(--em-top); padding: 0 18px; align-items: center; }
-#tab-emails .em-head-to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* From: + address on one line */
+:is(#tab-emails,#tab-emailsIc) { --em-top: 80px; }
+:is(#tab-emails,#tab-emailsIc) .em-side-head { height: var(--em-top); margin: 0 -8px 6px; padding: 0 16px; align-items: center; background: #151515; border-bottom: 1px solid var(--border); }
+:is(#tab-emails,#tab-emailsIc) .em-list-top { height: var(--em-top); min-height: var(--em-top); padding: 0 14px; gap: 4px; }
+:is(#tab-emails,#tab-emailsIc) .em-head { box-sizing: border-box; height: var(--em-top); min-height: var(--em-top); padding: 0 18px; align-items: center; }
+:is(#tab-emails,#tab-emailsIc) .em-head-to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* From: + address on one line */
 /* Emails = the Comms build (user, 2026-11-13: "check out comms center box colors borders"): no tab box; a title strip
-   (screws, ring, legs) then the panes box — one border, no ring, the three columns fill it. Copied from #commsBody's rules. */
-html body #tab-emails .em-headbox { position: relative; box-sizing: border-box; height: 75px; padding-top: 24.5px; padding-bottom: 0; margin-top: 0; margin-bottom: 18px; }
-html body #tab-emails .em-headbox .td-wk-title { margin-bottom: 0; }
-html body #tab-emails .em-headbox .td-wk-title, html body #tab-emails .em-headbox .td-wk-title * { text-shadow: 0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07); }
-html body #tab-emails .em-headbox::after { content: ""; position: absolute; left: 46px; right: 46px; bottom: -18px; height: 14px; pointer-events: none;
+   (screws, ring, legs) then the panes box — one border, no ring, the three columns fill it. Copied from :is(#commsBody,#commsBodyIc,#commsBodyOth)'s rules. */
+html body :is(#tab-emails,#tab-emailsIc) .em-headbox { position: relative; box-sizing: border-box; height: 75px; padding-top: 24.5px; padding-bottom: 0; margin-top: 0; margin-bottom: 18px; }
+html body :is(#tab-emails,#tab-emailsIc) .em-headbox .td-wk-title { margin-bottom: 0; }
+html body :is(#tab-emails,#tab-emailsIc) .em-headbox .td-wk-title, html body :is(#tab-emails,#tab-emailsIc) .em-headbox .td-wk-title * { text-shadow: 0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07); }
+html body :is(#tab-emails,#tab-emailsIc) .em-headbox::after { content: ""; position: absolute; left: 46px; right: 46px; bottom: -18px; height: 14px; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2734%27 height=%2714%27%3E%3Cpath d=%27M0 0H34L31.5 11.5Q30.8 14 28 14H6Q3.2 14 2.5 11.5Z%27 fill=%27%23101010%27 stroke=%27%231e1e1e%27/%3E%3C/svg%3E") left center / 34px 14px no-repeat, url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2734%27 height=%2714%27%3E%3Cpath d=%27M0 0H34L31.5 11.5Q30.8 14 28 14H6Q3.2 14 2.5 11.5Z%27 fill=%27%23101010%27 stroke=%27%231e1e1e%27/%3E%3C/svg%3E") right center / 34px 14px no-repeat; }
-html body #tab-emails .em-panes { margin-top: 0; box-shadow: none; padding: 0; overflow: hidden; }
-html body #tab-emails .em-panes > .td-bolt { display: none; }
-html body #tab-emails .em-panes .em-msgr { margin-top: 0; border: none; border-radius: 0; height: max(460px, calc(var(--vh) * 100 - 500px)); }
+html body :is(#tab-emails,#tab-emailsIc) .em-panes { margin-top: 0; box-shadow: none; padding: 0; overflow: hidden; }
+html body :is(#tab-emails,#tab-emailsIc) .em-panes > .td-bolt { display: none; }
+html body :is(#tab-emails,#tab-emailsIc) .em-panes .em-msgr { margin-top: 0; border: none; border-radius: 0; height: max(460px, calc(var(--vh) * 100 - 500px)); }
 /* The panes box stretches to the tab's bottom (rpmFillLast), and the panes fill it: no empty rack under them (user, 2026-11-16). */
-html body #tab-emails .em-panes.rpm-fill { display: flex; flex-direction: column; }
-html body #tab-emails .em-panes.rpm-fill .em-msgr { flex: 1 1 0; height: auto; min-height: 460px; }
-#tab-emails .em-side { background: color-mix(in srgb, var(--box) 85%, #000); }   /* same shade as the list, like Comms' list */
+html body :is(#tab-emails,#tab-emailsIc) .em-panes.rpm-fill { display: flex; flex-direction: column; }
+html body :is(#tab-emails,#tab-emailsIc) .em-panes.rpm-fill .em-msgr { flex: 1 1 0; height: auto; min-height: 460px; }
+:is(#tab-emails,#tab-emailsIc) .em-side { background: color-mix(in srgb, var(--box) 85%, #000); }   /* same shade as the list, like Comms' list */
 /* One top cell over sidebar + list (user, 2026-11-16): the address only. The email pane keeps its own head on the right. */
-#tab-emails .em-msgr { grid-template-rows: var(--em-top) minmax(0, 1fr); }
-#tab-emails .em-top { grid-column: 1 / 3; grid-row: 1; display: flex; align-items: center; padding: 0 16px; background: #151515; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+:is(#tab-emails,#tab-emailsIc) .em-msgr { grid-template-rows: var(--em-top) minmax(0, 1fr); }
+:is(#tab-emails,#tab-emailsIc) .em-top { grid-column: 1 / 3; grid-row: 1; display: flex; align-items: center; padding: 0 16px; background: #151515; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
   font-family: "DM Mono", monospace; font-size: 9px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--t-faint); text-shadow: 0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07); }
-#tab-emails .em-side { grid-column: 1; grid-row: 2; padding-top: 6px; }
-#tab-emails .em-msgr > .cm-msgr-list { grid-column: 2; grid-row: 2; }
-#tab-emails .em-msgr > .cm-msgr-conv { grid-column: 3; grid-row: 1 / 3; }
-#tab-emails .em-read { background: none; }   /* the email sits on the box itself, like Comms' conversation side */
+:is(#tab-emails,#tab-emailsIc) .em-side { grid-column: 1; grid-row: 2; padding-top: 6px; }
+:is(#tab-emails,#tab-emailsIc) .em-msgr > .cm-msgr-list { grid-column: 2; grid-row: 2; }
+:is(#tab-emails,#tab-emailsIc) .em-msgr > .cm-msgr-conv { grid-column: 3; grid-row: 1 / 3; }
+:is(#tab-emails,#tab-emailsIc) .em-read { background: none; }   /* the email sits on the box itself, like Comms' conversation side */
 /* Text = Comms' panes (user, 2026-11-13: "text brightness check with comms"): Apple's system font, names t-normal + 600,
    the rest t-faint, nothing white except the picked mailbox on red; the email's text in Comms' message colour. */
-#tab-emails .em-msgr :is(.em-box, .em-list-title, .em-list-note, .em-subj, .em-head-from, .em-head-subj, .em-head-to, .em-head-when, .em-text, .em-gmail, .em-side-head, .em-top) {
+:is(#tab-emails,#tab-emailsIc) .em-msgr :is(.em-box, .em-list-title, .em-list-note, .em-subj, .em-head-from, .em-head-subj, .em-head-to, .em-head-when, .em-text, .em-gmail, .em-side-head, .em-top) {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; letter-spacing: 0; }
-#tab-emails .em-box { font-size: 10px; color: var(--t-normal); }
-#tab-emails .em-box.cm-on { color: var(--t-bright); }
-#tab-emails .em-box-n { font-size: 9px; }
-#tab-emails .em-side-head { font-size: 9px; font-weight: 600; letter-spacing: 0.5px; color: var(--t-faint); }
-#tab-emails .em-list-title { font-size: 10px; font-weight: 600; color: var(--t-normal); }
-#tab-emails .em-list-note { font-size: 9px; color: var(--t-faint); }
-#tab-emails .cm-conv .em-subj, #tab-emails .cm-conv.cm-wait .em-subj { font-size: 9px; color: var(--t-normal); }
-#tab-emails .cm-conv.cm-wait .cm-conv-name { color: var(--t-normal); }
-#tab-emails .em-head .cm-ava { font-size: 10px; }
-#tab-emails .em-head-from { font-size: 10px; font-weight: 600; color: var(--t-normal); }
-#tab-emails .em-head-subj { font-size: 9px; color: var(--t-normal); }
-#tab-emails .em-head-to, #tab-emails .em-head-when { font-size: 9px; color: var(--t-faint); }
-#tab-emails .em-text { font-size: 10px; line-height: 1.5; color: var(--text); }
+:is(#tab-emails,#tab-emailsIc) .em-box { font-size: 10px; color: var(--t-normal); }
+:is(#tab-emails,#tab-emailsIc) .em-box.cm-on { color: var(--t-bright); }
+:is(#tab-emails,#tab-emailsIc) .em-box-n { font-size: 9px; }
+:is(#tab-emails,#tab-emailsIc) .em-side-head { font-size: 9px; font-weight: 600; letter-spacing: 0.5px; color: var(--t-faint); }
+:is(#tab-emails,#tab-emailsIc) .em-list-title { font-size: 10px; font-weight: 600; color: var(--t-normal); }
+:is(#tab-emails,#tab-emailsIc) .em-list-note { font-size: 9px; color: var(--t-faint); }
+:is(#tab-emails,#tab-emailsIc) .cm-conv .em-subj, :is(#tab-emails,#tab-emailsIc) .cm-conv.cm-wait .em-subj { font-size: 9px; color: var(--t-normal); }
+:is(#tab-emails,#tab-emailsIc) .cm-conv.cm-wait .cm-conv-name { color: var(--t-normal); }
+:is(#tab-emails,#tab-emailsIc) .em-head .cm-ava { font-size: 10px; }
+:is(#tab-emails,#tab-emailsIc) .em-head-from { font-size: 10px; font-weight: 600; color: var(--t-normal); }
+:is(#tab-emails,#tab-emailsIc) .em-head-subj { font-size: 9px; color: var(--t-normal); }
+:is(#tab-emails,#tab-emailsIc) .em-head-to, :is(#tab-emails,#tab-emailsIc) .em-head-when { font-size: 9px; color: var(--t-faint); }
+:is(#tab-emails,#tab-emailsIc) .em-text { font-size: 10px; line-height: 1.5; color: var(--text); }
 /* The top row stays ONE shade across (#151515); only the columns below differ (user, 2026-11-13: "different first row same") */
 /* Column backgrounds (user, 2026-11-13): the top row one shade; below it the sidebar its own shade,
    the list and the email the same (the box). Text colours unchanged. */
-#tab-emails .em-side { background: #1b1b1b; }   /* the sidebar its own shade, lighter than the top row (#151515), like Mail's */
-#tab-emails .cm-msgr-list { background: none; }   /* list + email share one shade: the box itself (user, 2026-11-13: "second 3, 1st column different") */
+:is(#tab-emails,#tab-emailsIc) .em-side { background: #1b1b1b; }   /* the sidebar its own shade, lighter than the top row (#151515), like Mail's */
+:is(#tab-emails,#tab-emailsIc) .cm-msgr-list { background: none; }   /* list + email share one shade: the box itself (user, 2026-11-13: "second 3, 1st column different") */
 
 /* TITLE ICONS = ENGRAVED (user, 2026-11-13: "all engraved"): every icon under/beside a title or in a window title is cut into the plate like the header text —
    header grey, dark line above, faint light line below. No drop shadows (Today's removed), no fading (Comms' .45 removed). Icons inside buttons keep their own look. */
 html body :is(.win-icon, .rpm-dlg-ticon > *, #_a#_b):not(button .win-icon, .link-btn .win-icon) { color: oklch(0.43 0.028 84);   /* HALF BRASS (user, 2026-11-17): the grey's lightness, half the gold piping's colour (#5e4d2a = .43 .056 84); was var(--t-faint) */   /* one step under the header grey: big line drawings read brighter than text of the same grey (user, 2026-11-13) */ opacity: 1; filter: drop-shadow(0 -1px 0 rgba(0,0,0,.85)) drop-shadow(0 1px 0 rgba(255,255,255,.07)); }
-html body #commsBody .cm-title-icon { opacity: 1; filter: none; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-title-icon { opacity: 1; filter: none; }
 
 /* TITLE ICON SIZES (user, 2026-11-13: "34 and 24"): every tab title icon 34px tall, every window/dialog title icon 24px tall; width follows the drawing.
    Was 11 heights (14–40). Icons inside buttons, Travel's inline place/live/buffer icons and the Dropbox Finder icon keep their own size. */
@@ -5752,9 +5752,9 @@ html body #tab-home.tab-panel.active { min-height: 0 !important; height: auto; a
 #fin2Top #finHealth:empty { display: none; }
 
 /* The top cell: the Gmail logo, a link to the inbox (user, 2026-11-16; was the address, which stays in the title strip). */
-#tab-emails .em-gmail-top.cm-ava { width: 38px; height: 38px; flex: none; text-decoration: none; transition: background .15s; }   /* Gmail's M in the grey avatar circle, like the TC one opposite (user, 2026-11-16) */
-#tab-emails .em-gmail-top.cm-ava:hover { background: var(--surface2); filter: brightness(1.15); }
-#tab-emails .em-gmail-top img { width: 18px; height: auto; display: block; }
+:is(#tab-emails,#tab-emailsIc) .em-gmail-top.cm-ava { width: 38px; height: 38px; flex: none; text-decoration: none; transition: background .15s; }   /* Gmail's M in the grey avatar circle, like the TC one opposite (user, 2026-11-16) */
+:is(#tab-emails,#tab-emailsIc) .em-gmail-top.cm-ava:hover { background: var(--surface2); filter: brightness(1.15); }
+:is(#tab-emails,#tab-emailsIc) .em-gmail-top img { width: 18px; height: auto; display: block; }
 
 /* Today and This Week on one plate, two equal columns, a divider between that runs the full height (user, 2026-11-16; were two stacked boxes) */
 #todayBody .td-cols { display: grid; grid-template-columns: 1fr 1px 1fr; column-gap: 30px; align-items: stretch; }
@@ -6038,15 +6038,15 @@ html body .container > :is(.home-rack, .alarm-rack) { border-color: #5e4d2a; }
 .rp-recap-win .rp-total .inq-fields { margin-top: 0; grid-template-columns: 220px 1fr; row-gap: 10px; }
 
 /* Emails title icon (user, 2026-11-16): beside the title like Comms' phone, the slim head box has no room under it; size + engraving from TITLE ICONS */
-html body #tab-emails .em-title-icon { margin: 4px 0 0; line-height: 0; }   /* under the title like the other tabs (user, 2026-11-16) */
+html body :is(#tab-emails,#tab-emailsIc) .em-title-icon { margin: 4px 0 0; line-height: 0; }   /* under the title like the other tabs (user, 2026-11-16) */
 html body :is(#tab-ending .end-title-icon, #slcBody .slc-title-icon, .tab-panel > .ttl-icon) { margin: -6px 0 31px; line-height: 0; }   /* Terminate + Slot change title icons sit like the Dashboard's (user, 2026-11-16) */
-html body #tab-emails .em-gmail-link .em-gmail-m { height: 9px; width: auto; display: block; opacity: .6; filter: saturate(.7); }   /* Gmail's M in the link, dimmed (user, 2026-11-16; was the title icon) */   /* Gmail's M in colour as the title icon (user, 2026-11-16) */
+html body :is(#tab-emails,#tab-emailsIc) .em-gmail-link .em-gmail-m { height: 9px; width: auto; display: block; opacity: .6; filter: saturate(.7); }   /* Gmail's M in the link, dimmed (user, 2026-11-16; was the title icon) */   /* Gmail's M in colour as the title icon (user, 2026-11-16) */
 /* Emails = one plate (user, 2026-11-16): title bar, line, panes */
-html body #tab-emails .em-titlebar { padding: 26px 28px 0; }
-html body #tab-emails .em-titlebar .td-wk-title { margin-bottom: 0; }
-html body #tab-emails .em-titlebar .td-wk-title, html body #tab-emails .em-titlebar .td-wk-title * { text-shadow: 0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07); }
-html body #tab-emails .em-title-rule { margin: 33px 0 0; }   /* icon → line = the Inquiries title block */
-html body #tab-emails .em-title-icon :is(.win-icon, #_a#_b#_c) { height: 20px; }   /* the envelope is wide: 20 tall makes it ~20 wide, the others' size (user, 2026-11-16) */
+html body :is(#tab-emails,#tab-emailsIc) .em-titlebar { padding: 26px 28px 0; }
+html body :is(#tab-emails,#tab-emailsIc) .em-titlebar .td-wk-title { margin-bottom: 0; }
+html body :is(#tab-emails,#tab-emailsIc) .em-titlebar .td-wk-title, html body :is(#tab-emails,#tab-emailsIc) .em-titlebar .td-wk-title * { text-shadow: 0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07); }
+html body :is(#tab-emails,#tab-emailsIc) .em-title-rule { margin: 33px 0 0; }   /* icon → line = the Inquiries title block */
+html body :is(#tab-emails,#tab-emailsIc) .em-title-icon :is(.win-icon, #_a#_b#_c) { height: 20px; }   /* the envelope is wide: 20 tall makes it ~20 wide, the others' size (user, 2026-11-16) */
 /* WARNING BOX (user, 2026-11-17: "not a good alarm warning"): the window's own inner edge red, no inner frame, the points in plain readable text, subheading 14 */
 html body :is(.rpm-dlg-confirm.tv-golive-dlg, #_a#_b#_c) { border: 1px solid oklch(0.43 0.09 29); }   /* red at the gold piping's lightness (#5e4d2a = oklch .43 .056 84), so it reads as piping, not a glow */
 html body :is(.rpm-dlg-confirm.tv-golive-dlg, #_a#_b#_c) .rpm-dlg-body { border: none; background: none; padding: 0; margin-top: 22px; }
@@ -6108,13 +6108,13 @@ html body :is(.inq-card.unread, #_a#_b#_c) { border-left-color: var(--accent2); 
 .inq-dcard { border-left-color: #353535; }
 .ts-card, .tv-rv-card { border-left-color: #353535; }
 /* Compose = the ⋯ button's twin (user, 2026-11-18): same 22px round, border and fill; small pencil. */
-html body #commsBody .cm-list-top .cm-compose { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: color-mix(in srgb, var(--surface2) 50%, var(--surface)); display: flex; align-items: center; justify-content: center; }
-html body #commsBody .cm-list-top .cm-compose:hover { border-color: color-mix(in srgb, var(--muted) 55%, transparent); background: color-mix(in srgb, var(--surface2) 50%, var(--surface)); }
-html body #commsBody .cm-list-top .cm-compose svg { width: 11px; height: 11px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top .cm-compose { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: color-mix(in srgb, var(--surface2) 50%, var(--surface)); display: flex; align-items: center; justify-content: center; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top .cm-compose:hover { border-color: color-mix(in srgb, var(--muted) 55%, transparent); background: color-mix(in srgb, var(--surface2) 50%, var(--surface)); }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top .cm-compose svg { width: 11px; height: 11px; }
 /* The reply box keys under the panes, below a divider (user, 2026-11-18); the panes give up its 30px. */
-#commsBody .cm-keys { margin-top: 0; padding: 11px 0 12px; border-top: 1px solid var(--border); text-align: center; font: 500 8px "DM Mono", monospace; letter-spacing: 1px; text-transform: uppercase; color: #6e6e6e; line-height: 1; }
-#commsBody .cm-keys-dot { margin: 0 10px; }
-#commsBody .cm-key { display: inline-block; padding: 3px 8px; margin-right: 4px; border-radius: 999px; border: 1px solid var(--border); background: color-mix(in srgb, var(--surface2) 50%, var(--surface)); color: #8a8a8a; }   /* key names as pills (user, 2026-11-18) */
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-keys { margin-top: 0; padding: 11px 0 12px; border-top: 1px solid var(--border); text-align: center; font: 500 8px "DM Mono", monospace; letter-spacing: 1px; text-transform: uppercase; color: #6e6e6e; line-height: 1; }
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-keys-dot { margin: 0 10px; }
+:is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-key { display: inline-block; padding: 3px 8px; margin-right: 4px; border-radius: 999px; border: 1px solid var(--border); background: color-mix(in srgb, var(--surface2) 50%, var(--surface)); color: #8a8a8a; }   /* key names as pills (user, 2026-11-18) */
 /* Every tab title (user, 2026-11-19; started on Applications, Contact + Trial Lesson): the "· Trial Lessons" subtitle + tray icon in the plate border's gold piping (#5e4d2a), not grey / half brass */
 html body .tab-panel :is(.settings-title .win-sub, :is(.td-wk-icon, .ld-icon, .pay-page-icon, .st-page-icon, .tv-page-icon, .cm-title-icon, .cm-page-icon) .win-icon, #_a#_b#_c) { color: #5e4d2a; }   /* EVERY tab title (user, 2026-11-19: "make every title like this") */   /* #_a#_b#_c outranks the HALF BRASS icon rule */
 
@@ -6735,26 +6735,26 @@ html body :is(#tab-skips .ms-sw.sk-sorts, #curReviewsBody .ms-sw.rv-sorts) .slid
 /* Lit bulb = the portal's amber (70% --accent2), not the green LED, on the Skips + Reviews sorts (user 2026-11-24). */
 html body :is(#tab-skips .ms-sw.sk-sorts, #curReviewsBody .ms-sw.rv-sorts) .slide-lbl.lit::before { background: color-mix(in srgb, var(--accent2) 70%, transparent); box-shadow: 0 0 0 1px #0a0a0a, 0 0 4px color-mix(in srgb, var(--accent2) 45%, transparent); }
 html body #tab-skips .ms-sw.sk-sorts { margin-top: 10px; }   /* room for the bulbs */
-html body #tab-emails .em-gmail-btns { display: inline-flex; gap: 6px; }   /* Gmail · Inbox / Students / G Business shortcuts, top right (user, 2026-11-22) */
+html body :is(#tab-emails,#tab-emailsIc) .em-gmail-btns { display: inline-flex; gap: 6px; }   /* Gmail · Inbox / Students / G Business shortcuts, top right (user, 2026-11-22) */
 /* Emails in two boxes like Comms (user, 2026-11-22): the head box = Comms' (75 tall, title centred, a screw each side,
    18 gap with the feet), Gmail shortcuts on the right; the panes in their own box under it. */
-html body #tab-emails .em-headbox { position: relative; box-sizing: border-box; height: 75px; padding-top: 24.5px; padding-bottom: 0; margin: 0 0 18px; }
-html body #tab-emails .em-headbox .td-wk-title { margin-bottom: 0; }
-html body #tab-emails .em-headbox .td-wk-title, html body #tab-emails .em-headbox .td-wk-title * { text-shadow: 0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07); }
-html body #tab-emails .em-head-icon { margin-left: 10px; vertical-align: -3px; }
-html body #tab-emails .em-headbox .em-gmail-btns { position: absolute; right: 44px; top: 50%; transform: translateY(-50%); }
-html body #tab-emails .em-headbox::after { content: ""; position: absolute; left: 46px; right: 46px; bottom: -18px; height: 14px; pointer-events: none;
+html body :is(#tab-emails,#tab-emailsIc) .em-headbox { position: relative; box-sizing: border-box; height: 75px; padding-top: 24.5px; padding-bottom: 0; margin: 0 0 18px; }
+html body :is(#tab-emails,#tab-emailsIc) .em-headbox .td-wk-title { margin-bottom: 0; }
+html body :is(#tab-emails,#tab-emailsIc) .em-headbox .td-wk-title, html body :is(#tab-emails,#tab-emailsIc) .em-headbox .td-wk-title * { text-shadow: 0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07); }
+html body :is(#tab-emails,#tab-emailsIc) .em-head-icon { margin-left: 10px; vertical-align: -3px; }
+html body :is(#tab-emails,#tab-emailsIc) .em-headbox .em-gmail-btns { position: absolute; right: 44px; top: 50%; transform: translateY(-50%); }
+html body :is(#tab-emails,#tab-emailsIc) .em-headbox::after { content: ""; position: absolute; left: 46px; right: 46px; bottom: -18px; height: 14px; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2734%27 height=%2714%27%3E%3Cpath d=%27M0 0H34L31.5 11.5Q30.8 14 28 14H6Q3.2 14 2.5 11.5Z%27 fill=%27%23101010%27 stroke=%27%231e1e1e%27/%3E%3C/svg%3E") left center / 34px 14px no-repeat, url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2734%27 height=%2714%27%3E%3Cpath d=%27M0 0H34L31.5 11.5Q30.8 14 28 14H6Q3.2 14 2.5 11.5Z%27 fill=%27%23101010%27 stroke=%27%231e1e1e%27/%3E%3C/svg%3E") right center / 34px 14px no-repeat; }
-html body #tab-emails .em-panes > .em-msgr { margin-top: 0; }
+html body :is(#tab-emails,#tab-emailsIc) .em-panes > .em-msgr { margin-top: 0; }
 /* The panes' top row as tall as the head box above (75, the TWILIO box) in Comms and Emails (user, 2026-11-22; were 48 / 80). */
-html body #commsBody .cm-box .cm-list-top, html body #commsBody .cm-box .cm-msgr-head { height: 75px; min-height: 75px; }
-html body #tab-emails { --em-top: 75px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box .cm-list-top, html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box .cm-msgr-head { height: 75px; min-height: 75px; }
+html body :is(#tab-emails,#tab-emailsIc) { --em-top: 75px; }
 /* The line under the panes' top row: thin gold, the box border's colour (user, 2026-11-22; was grey #2a2a2a). Comms the same. */
-html body #tab-emails :is(.em-top, #emHead), html body #commsBody .cm-box :is(.cm-list-top, .cm-msgr-head) { border-bottom: 1px solid #5e4d2a; }
+html body :is(#tab-emails,#tab-emailsIc) :is(.em-top, :is(#emHead,#emHead__x)), html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box :is(.cm-list-top, .cm-msgr-head) { border-bottom: 1px solid #5e4d2a; }
 /* The ⋯ and compose circles bigger, for the taller top row (user, 2026-11-22; were 22 / icon 11). */
-html body #commsBody .cm-more-btn, html body #commsBody .cm-list-top .cm-compose { width: 30px; height: 30px; }
-html body #commsBody .cm-more-btn { font-size: 16px; }
-html body #commsBody .cm-list-top .cm-compose svg { width: 15px; height: 15px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-more-btn, html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top .cm-compose { width: 30px; height: 30px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-more-btn { font-size: 16px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top .cm-compose svg { width: 15px; height: 15px; }
 /* View switches (Holidays, Portal Usage): a small dark sideways slide switch (user, 2026-11-22), each word in a white
    rectangle in the rack's STUDENT caption font (6.5px on screen: these tabs draw at 0.8, so 8.125px), a dim amber
    light left of each word. Nothing changes colour: the picked word's light goes on and the slider moves to it. */
@@ -7481,6 +7481,15 @@ html body #ctOverlay.ct-tool-on .ann-conf-list .db-check { cursor: url("data:ima
 html body #ctOverlay.ct-tool-on .ann-conf-list .db-check:not(.on) { color: var(--t-bright); }
 html body #ctOverlay .ann-conf-list .db-check.ct-saving { opacity: .45; pointer-events: none; }
 
+/* Comms = texts box on top, Emails box under it (user, 2026-12-10; Emails was its own tab) */
+html body #tab-comms > :is(#tab-emails,#tab-emailsIc) { margin-top: 18px; }
+/* Texts box's top-left cell (user, 2026-12-10): TEXTS on the left in a student page's name face, ⋯ over compose on the right */
+html body :is(:is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top, #commsBodyOth .cm-oth-top, :is(#tab-emails,#tab-emailsIc) .em-msgr .em-top) .cm-lt-title { font-family: "Bebas Neue", sans-serif; font-size: 20px; letter-spacing: 1.5px; line-height: 1.05; color: var(--t-text); text-shadow: 0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07); }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top.editing .cm-lt-title { display: none; }   /* Select all / Mark read take its place while editing */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-list-top .cm-lt-btns { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-lt-btns :is(.cm-more-btn, .cm-compose) { width: 24px; height: 24px; }   /* stacked: smaller, so the pair sits clear of the cell's edges */
+html body :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-lt-btns .cm-compose svg { width: 12px; height: 12px; }
+
 /* Intake Analysis → Answer Times (user, 2026-12-14): one line per person, the tab's own row type in five columns */
 html body #tab-trialanalysis .ia-ans-wrap { margin-top: 30px; }   /* the gap the headings above it have */
 html body #tab-trialanalysis .ia-ans-wrap .rv-card { max-width: 760px; }
@@ -7491,3 +7500,17 @@ html body #tab-trialanalysis .ia-ans-head { color: var(--muted); letter-spacing:
 html body #tab-trialanalysis .ia-sub { margin: 16px 0 4px; font-family: "DM Mono", monospace; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
 html body #tab-trialanalysis .ia-sub:first-child { margin-top: 0; }
 html body #tab-trialanalysis .ia-sub span { margin-left: 12px; letter-spacing: 0; text-transform: none; color: var(--t-faint); }
+
+/* COMMS = FIVE BOXES IN A ROW (user, 2026-12-16: "like 5 boundaries in a row", "i scroll and i see everything"):
+   Twilio · Student Texts · Student Emails · Intake Texts · Intake Emails. The four pane boxes are the same height
+   with the same rack gap between them; the page scrolls instead of one box filling to the bottom. Emails get the
+   texts' Enter / Cmd Enter row (39px) added, so the boxes' outsides match. */
+html body #tab-comms { --cm-pane-h: max(460px, calc(var(--vh) * 100 - 513px)); }
+html body #tab-comms > #commsBodyIc { margin-top: 18px; }
+html body #tab-comms :is(#commsBody,#commsBodyIc,#commsBodyOth) .cm-box .cm-msgr { height: var(--cm-pane-h); min-height: 0; flex: 0 0 auto; }
+html body #tab-comms :is(#tab-emails,#tab-emailsIc) .em-panes .em-msgr,
+html body #tab-comms :is(#tab-emails,#tab-emailsIc) .em-panes.rpm-fill .em-msgr { height: calc(var(--cm-pane-h) + 39px); min-height: 0; flex: 0 0 auto; }
+html body #tab-comms > #commsBodyOth { margin-top: 18px; }   /* Others: the sixth box, same height, its list scrolls inside (2026-12-16) */
+html body #commsBodyOth .cm-box > .cm-oth-page { height: calc(var(--cm-pane-h) + 39px); min-height: 0; flex: 0 0 auto; }
+html body #commsBodyOth .cm-oth-body { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+html body #commsBodyOth .cm-oth-top { height: 75px; min-height: 75px; padding: 0 16px 0 18px; }   /* the same top as the boxes above */
