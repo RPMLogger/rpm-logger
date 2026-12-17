@@ -75,7 +75,7 @@ function _mrState() {
 }
 
 function msgRackOpen(k) {
-  if (k === 'stu-text') { switchTab('comms'); return; }
+  if (k === 'stu-text') { if (typeof commsPage === 'function') commsPage('stu', true); switchTab('comms'); return; }   // the Students page (2026-12-17)
   if (k === 'others' && typeof icOpen === 'function') {   // only intake people wait: their list, not Others
     var w = (typeof commsMessages !== 'undefined' ? commsMessages : []).filter(function (m) { return !m.student && _mrTextWaits(m); });
     if (w.length && w.every(function (m) { return m.intake; })) { icOpen('comms'); return; }

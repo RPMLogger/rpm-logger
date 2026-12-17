@@ -39,34 +39,52 @@ function _emEnsureTwin() {
   if (!panes) return;
   var hb = sec.querySelector(".em-headbox");   // the Emails title box goes: each box says what it is
   if (hb) hb.remove();
-  var icPanes = panes.cloneNode(true);
-  icPanes.classList.remove("rpm-fill", "rpm-fill-chain");
-  panes.querySelectorAll('.em-box[data-em="intake"]').forEach(function (b) { b.remove(); });
-  icPanes.querySelectorAll('.em-box:not([data-em="intake"])').forEach(function (b) { b.remove(); });
-  icPanes.querySelectorAll("#emReplyBar, #emReplyStatus").forEach(function (b) { b.remove(); });
-  var l = icPanes.querySelector("#emList"); if (l) l.innerHTML = '<div class="empty-state rpm-loading">Loading</div>';
-  var h = icPanes.querySelector("#emHead"); if (h) h.innerHTML = "";
-  var r = icPanes.querySelector("#emRead"); if (r) r.innerHTML = '<div class="cm-none cm-thread-empty em-pick">Pick an email on the left.</div>';
-  rpmTwinIds(icPanes, false);
-  var ic = document.createElement("div");
-  ic.className = "em-sec";
-  ic.id = "tab-emailsIc";
-  ic.appendChild(icPanes);
-  (document.getElementById("commsBodyIc") || sec).insertAdjacentElement("afterend", ic);
-  _emTwin = rpmTwin(["_emKey", "_emCur", "_emReplyFor", "_emPolling"], { stu: panes, ic: icPanes }, "stu",
-    { ic: { _emKey: "intake", _emCur: null, _emReplyFor: null, _emPolling: false } });
-  if (_emKey === "intake") _emKey = "students";
+  // A copy of the panes holding one mailbox, in a box of its own after `after`.
+  function oneBox(key, id, after) {
+    var p = panes.cloneNode(true);
+    p.classList.remove("rpm-fill", "rpm-fill-chain");
+    p.querySelectorAll('.em-box:not([data-em="' + key + '"])').forEach(function (b) { b.remove(); });
+    p.querySelectorAll("#emReplyBar, #emReplyStatus").forEach(function (b) { b.remove(); });
+    var l = p.querySelector("#emList"); if (l) l.innerHTML = '<div class="empty-state rpm-loading">Loading</div>';
+    var h = p.querySelector("#emHead"); if (h) h.innerHTML = "";
+    var r = p.querySelector("#emRead"); if (r) r.innerHTML = '<div class="cm-none cm-thread-empty em-pick">Pick an email on the left.</div>';
+    rpmTwinIds(p, false);
+    var w = document.createElement("div");
+    w.className = "em-sec";
+    w.id = id;
+    w.appendChild(p);
+    after.insertAdjacentElement("afterend", w);
+    return p;
+  }
+  var icPanes = oneBox("intake", "tab-emailsIc", document.getElementById("commsBodyIc") || sec);
+  // G Business: its own box after Intake Emails (user, 2026-12-17), so Student Emails holds
+  // one mailbox and loses Mail's mailbox column. Was the second switch in Student Emails.
+  var gbPanes = oneBox("gbusiness", "tab-emailsGb", document.getElementById("tab-emailsIc"));
+  panes.querySelectorAll('.em-box:not([data-em="students"])').forEach(function (b) { b.remove(); });
+  _emTwin = rpmTwin(["_emKey", "_emCur", "_emReplyFor", "_emPolling"], { stu: panes, ic: icPanes, gb: gbPanes }, "stu",
+    { ic: { _emKey: "intake", _emCur: null, _emReplyFor: null, _emPolling: false },
+      gb: { _emKey: "gbusiness", _emCur: null, _emReplyFor: null, _emPolling: false } });
+  _emKey = "students";
 }
 function initEmailsTab() {
-  var want = _emKey;   // the rack may have asked for a mailbox (core/msgrack.js, core/rackscreen.js)
+  // the rack may ask for a mailbox (core/msgrack.js, core/rackscreen.js): switchTab scrolls to its box
   _emEnsureTwin();
-  rpmTwinEach(_emTwin, function (n) {
-    if (n === "ic") _emKey = "intake";
-    else if (want === "students" || want === "gbusiness") _emKey = want;
-    else if (_emKey !== "gbusiness") _emKey = "students";
+  rpmTwinEach(_emTwin, function (n) {   // one mailbox a box (G Business its own, 2026-12-17)
+    _emKey = n === "ic" ? "intake" : n === "gb" ? "gbusiness" : "students";
     _emPlates();
-    emShow(_emKey);
+    if (_emOnPage(n)) emShow(_emKey);   // only the page's box reads Gmail; the others load when their page opens
   });
+}
+
+// Comms' three pages (tabs/comms.js commsPage, 2026-12-17): is this email box on the page shown?
+// Students page = "stu", Intake = "ic", G Business = "gb". Saves Gmail's daily allowance.
+function _emOnPage(n) {
+  return typeof commsPageOn === "undefined" || commsPageOn === n;
+}
+// A page was picked: its email box loads fresh now (it may not have loaded yet).
+function _emPageShown() {
+  if (!_emTwin || !_emOnTab()) return;
+  rpmTwinEach(_emTwin, function (n) { if (_emOnPage(n)) emShow(_emKey); });
 }
 
 // Turn a switch on: load that list (fresh each time) and draw it.
@@ -77,7 +95,7 @@ function emShow(key) {
     b.classList.toggle("cm-on", b.getAttribute("data-em") === key);
   });
   var tt = document.getElementById("emTopTitle");   // the top cell says which mailbox, like Student texts above (user, 2026-12-10)
-  if (tt) tt.textContent = { students: "Student emails", gbusiness: "G Business emails", intake: "Intake emails" }[key] || "Emails";
+  if (tt) tt.textContent = { students: "Students - Emails", gbusiness: "G Business - Emails", intake: "Intake emails" }[key] || "Emails";
   var s = EM_SECTIONS.filter(function (x) { return x.key === key; })[0];
   if (!Array.isArray(_emData[key])) _emData[key] = null;
   _emRender();
@@ -133,7 +151,7 @@ function _emOnTab() {
   var t = document.getElementById("tab-comms");   // the Emails box lives on the Comms page (2026-12-10)
   return !!(t && t.classList.contains("active"));
 }
-function _emQuietRefresh() { rpmTwinEach(_emTwin, _emQuietRefreshOne); }   // both email boxes
+function _emQuietRefresh() { rpmTwinEach(_emTwin, function (n) { if (_emOnPage(n)) _emQuietRefreshOne(); }); }   // the page's email box only (2026-12-17)
 function _emQuietRefreshOne() {
   var key = _emKey;
   if (_emPolling || document.hidden || !_emOnTab() || !getScriptUrl() || !Array.isArray(_emData[key])) return;
@@ -162,7 +180,7 @@ function _emQuietRefreshOne() {
         }
       }
       _emRender();
-      if (key !== "intake") fetchEmailsUnread();   // once a round (Student Emails), not once per box
+      if (key === "students") fetchEmailsUnread();   // once a round (Student Emails), not once per box
     }))
     .catch(rpmTwinBind(_emTwin, function () { _emPolling = false; }));   // quiet: the next round tries again
 }

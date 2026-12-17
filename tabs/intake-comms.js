@@ -36,6 +36,7 @@ var icPast = [];         // closed people who wrote back (getClosedReplies)
 // Intake Texts box ("comms") or the Intake Emails box ("emails") (2026-12-16;
 // was a separate intake mode of the page).
 function icOpen(tab) {
+  if (typeof commsPage === "function") commsPage("ic", true);   // the Intake page (2026-12-17)
   switchTab("comms");
   icNavPaint();
   setTimeout(function () {

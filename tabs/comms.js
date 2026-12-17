@@ -92,6 +92,7 @@ function commsRoot() {
 // ── Entry point (called from switchTab) ─────────────────────────────────────
 function initCommsTab() {
   commsEnsureExtras();   // Intake Texts is its own box now (2026-12-16): no intake mode to take
+  commsPage(commsPageOn, true);   // the page that was on (initEmailsTab loads its emails)
   if (typeof icLoadPeople === "function") icLoadPeople();   // intake people: listed in Intake Texts, kept out of Others
   setCommsFilter(commsFilter);   // paint the filter row to match the live filter
   loadCommsInbox();
@@ -789,12 +790,28 @@ function commsPaintNewText() {
 // open: texts from anyone who isn't a student and hasn't been contacted (unknown
 // numbers, voicemails, scams). Was a page that took Student Texts' place. The
 // knob, the \u22ef menu and the rack's Others light now scroll down to it.
+// THREE PAGES (user, 2026-12-17: "student texts emails one page etc."): the Twilio bar's
+// Students / Intake / G Business knobs pick the page under it: Students = Student Texts +
+// Student Emails, Intake = Intake Texts + Intake Emails, G Business = G Business Emails.
+// Others (unknown numbers, voicemails, scams) is a page of its own too (user, 2026-12-17: "others should
+// open for others", was under every page). Only the Twilio bar is on every page. The page's knob stands turned, its caption lit.
+// Kept for this browser tab (a refresh comes back to it). quiet = don't load the emails box
+// yet (switchTab's initEmailsTab is about to).
+var commsPageOn = (function () { try { return sessionStorage.getItem("rpmCommsPage"); } catch (e) { return null; } })() || "stu";
+function commsPage(p, quiet) {
+  if (p !== "stu" && p !== "ic" && p !== "gb" && p !== "oth") p = "stu";
+  commsPageOn = p;
+  try { sessionStorage.setItem("rpmCommsPage", p); } catch (e) {}
+  var t = document.getElementById("tab-comms");
+  if (t) t.setAttribute("data-cm-page", p);
+  [["stu", "commsJumpStu"], ["ic", "commsJumpIc"], ["gb", "commsJumpGb"], ["oth", "commsOthersBtn"]].forEach(function (k) {
+    var b = document.getElementById(k[1]);
+    if (b) b.classList.toggle("cm-page-on", k[0] === p);
+  });
+  if (!quiet && typeof _emPageShown === "function") _emPageShown();   // the emails box now on screen loads
+}
 function commsShowOthers(on) {
-  if (!on) return;
-  setTimeout(function () {
-    var b = document.getElementById("commsBodyOth");
-    if (b) b.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, 300);   // after the page has drawn
+  if (on) commsPage("oth");   // the Others page (2026-12-17; was a scroll down to the Others box)
 }
 
 function commsToggleNewText(e) {
@@ -1319,7 +1336,11 @@ function commsEnsureExtras() {
             col("cmTplBtn", "Templates", "_ttMenu(event)", "Text templates: Zoom lesson,&#10;No show, Optional schedule.", "<span class='cash-dd-list' id='cmTplList' hidden></span>", "cmTplWrap", true) +
             // One Announcements button, menu: New / Confirmations (user, 2026-11-10; were two buttons).
             col("commsAnnBtn", "Announcements", "commsAnnMenu(event)", "New: text all students at once.&#10;Confirmations: who confirmed, Nudge the rest.", "<span class='cash-dd-list' hidden></span>", "cmAnnWrap", true) +
-            col("commsOthersBtn", "Others <span id='commsOthersCount'>0</span>", "commsShowOthers(true)", "Instant.&#10;Scrolls down to Others: unknown numbers,&#10;voicemails, scams.", null, null, true);   // a knob too (user, 2026-11-10); glows gold while one waits, like the amp knobs
+            // Students, Intake, G Business (user, 2026-12-17): the three pages (commsPage).
+            col("commsJumpStu", "Students", "commsPage(\"stu\")", "Instant.&#10;The Students page:&#10;texts and emails.", null, null, true) +
+            col("commsJumpIc", "Intake", "commsPage(\"ic\")", "Instant.&#10;The Intake page:&#10;texts and emails.", null, null, true) +
+            col("commsJumpGb", "G Business", "commsPage(\"gb\")", "Instant.&#10;The G Business page:&#10;its emails.", null, null, true) +
+            col("commsOthersBtn", "Others <span id='commsOthersCount'>0</span>", "commsShowOthers(true)", "Instant.&#10;The Others page: unknown numbers,&#10;voicemails, scams.", null, null, true);   // a knob too (user, 2026-11-10); glows gold while one waits, like the amp knobs
             // The Intake knob (2026-12-10) is gone: Intake Texts has its own box (2026-12-16).
       box.appendChild(rack);
       box.insertAdjacentHTML("beforeend", commsScopeSvg());   // the green phase scope, VU-meter size (user, 2026-11-10)
@@ -1341,7 +1362,7 @@ function commsEnsureExtras() {
       if (lt) lt.insertAdjacentHTML("afterbegin", '<span class="tt-menu cm-more" id="cmMoreWrap"><button type="button" class="cm-more-btn" onclick="commsMoreMenu(event)" aria-label="More">\u22ef</button><span class="cash-dd-list" hidden></span></span>');
       // STUDENT TEXTS on the left like a student page's name ("Intake texts" in Intake, intake-comms.js), \u22ef over compose on the right (user, 2026-12-10).
       if (lt) {
-        lt.insertAdjacentHTML("afterbegin", '<span class="cm-lt-title" id="cmLtTitle">Student texts</span>');
+        lt.insertAdjacentHTML("afterbegin", '<span class="cm-lt-title" id="cmLtTitle">Students - Texts</span>');
         var btns = document.createElement("span");
         btns.className = "cm-lt-btns";
         [document.getElementById("cmMoreWrap"), lt.querySelector(".cm-new")].forEach(function (n) { if (n) btns.appendChild(n); });
