@@ -121,7 +121,13 @@ function _emFetch(key) {
 // conversation redraws only when something came in (a new email or a reaction),
 // at the bottom like Comms. A new email in the conversation you're looking at
 // counts as read. What you're typing in the reply box stays.
-var EM_POLL_MS = 30 * 1000;   // the same as texts in Comms
+// Every 5 minutes, not 30 seconds (2026-12-16): with both email boxes always on the
+// Comms page, the 30-second check (two mailboxes + the unread count, each reading
+// Gmail) used up Google's daily Gmail allowance ("Service invoked too many times for
+// one day: gmail"), which stops every Gmail job on the account until it resets.
+// Texts stay at 30 seconds (they read the sheet, not Gmail). Opening Comms or
+// clicking a mailbox still loads it fresh at once.
+var EM_POLL_MS = 5 * 60 * 1000;
 var _emPolling = false;
 function _emOnTab() {
   var t = document.getElementById("tab-comms");   // the Emails box lives on the Comms page (2026-12-10)
@@ -156,7 +162,7 @@ function _emQuietRefreshOne() {
         }
       }
       _emRender();
-      fetchEmailsUnread();
+      if (key !== "intake") fetchEmailsUnread();   // once a round (Student Emails), not once per box
     }))
     .catch(rpmTwinBind(_emTwin, function () { _emPolling = false; }));   // quiet: the next round tries again
 }
