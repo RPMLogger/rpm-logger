@@ -105,13 +105,29 @@ function _imRenderCards(noRead) {
   };
   // Three groups, each A–Z (user, 2026-10-24; today's were in lesson-time order):
   // today's students, then a past lesson still open (red card), then everyone else.
+  // Today's trial lessons too (user, 2026-12-20): they're on the RPM - Trial calendar,
+  // not the roster, so they never showed. In the Today box with a TRIAL sign; the card opens Trial Lesson.
+  var rosterKeys = _imRoster.map(_imKey), trialKeys = [];
+  var trials = (todayStudents || []).filter(function (s) {
+    var k = _imKey(s.name);
+    if (s.calType !== 'trial' || rosterKeys.indexOf(k) >= 0 || trialKeys.indexOf(k) >= 0) return false;
+    trialKeys.push(k); return true;
+  }).map(function (s) { return s.name; });
+  var isTrial = function (n) { return trialKeys.indexOf(_imKey(n)) >= 0; };
   var group = function (n) { return isToday(n) ? 0 : open(n) ? 1 : 2; };
-  var names = _imRoster.slice().sort(function (a, b) {
+  var names = _imRoster.concat(trials).sort(function (a, b) {
     return group(a) - group(b) || a.localeCompare(b);
   });
   // One box like Today's (user, 2026-10-26; three boxes were tried): the title,
   // today's students (amber), then everyone else (blue; red past-open first).
+  var trialCard = function (n) {
+    return '<div class="db-card im-card im-today im-trial"' + inStyle() + ' onclick="switchTab(\'trial\')" data-tip="Opens a tab.\nTrial Lesson, where trials are logged.">' +
+      '<div class="db-card-l"><span class="db-card-n">' + inqEsc(n) + '</span></div>' +
+      '<span class="im-steps im-today-grp"><span class="im-step im-today-tag">Trial</span></span>' +
+    '</div>';
+  };
   var card = function (n) {
+    if (isTrial(n)) return trialCard(n);
     var miss = missing(n), o = open(n), past = _imHeld(n) ? [] : _ckPast(n);
     // The oldest open lesson's steps (user, 2026-10-17; was "1 lesson open"):
     // ✓ done, ☐ still to do, "· 2 open" when more lessons wait.
