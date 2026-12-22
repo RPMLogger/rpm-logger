@@ -71,10 +71,50 @@ function _imDayOverTimer(lastStart, over) {
     if (b && b.offsetParent && !_imOpen) _imRenderCards(true);
   }, wait + 1000);
 }
+// Trials not logged yet (user, 2026-12-22): a past trial stays in Not logged until its Lesson Log
+// is filled (or the trial is closed on Trial Lesson). Read from getTrialStage, the Trial Lesson tab's
+// own list; the last read is kept in this browser so the cards don't jump in late.
+var _imTrials = null, _imTrialsBusy = false;
+function _imTrialsLoad() {
+  var url = getScriptUrl();
+  if (!url || _imTrialsBusy) return;
+  _imTrialsBusy = true;
+  fetch(url + '?action=getTrialStage')
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d.success) return;   // keep what we had
+      _imTrials = (d.booked || []).map(function (a) {
+        var s = a.lesson || {};
+        return { name: a.name, email: a.email || '', trialDate: a.trialDate || '',
+                 lesson: { whatWeDid: s.whatWeDid || '', hwLog: s.hwLog || '', dropboxMade: s.dropboxMade || '' } };
+      });
+      try { localStorage.setItem('rpmTrialCache', JSON.stringify(_imTrials)); } catch (e) {}
+    })
+    .catch(function () {})
+    .then(function () {
+      _imTrialsBusy = false;
+      var p = document.getElementById('tab-import');
+      if (_imRoster && !_imOpen && !window._imDocked && p && p.classList.contains('active')) _imRenderCards(true);
+    });
+}
+// Booked trials up to today with no Lesson Log; one just logged is held like the students.
+function _imTrialsOpen() {
+  if (!_imTrials) { try { _imTrials = JSON.parse(localStorage.getItem('rpmTrialCache') || 'null'); } catch (e) {} }
+  var t = _tdYmd();
+  return (_imTrials || []).filter(function (a) {
+    return a.email && a.trialDate && a.trialDate <= t && !_trFilled((a.lesson || {}).whatWeDid) && !_imHeld(a.name);
+  });
+}
+// + Log on a trial card: the Trial card's own Log lesson window (tabs/trial.js), which looks the trial up in its list.
+function _imTrialLog(email) {
+  var a = (_imTrials || []).filter(function (x) { return x.email === email; })[0];
+  if (a && !_trStageCache.some(function (x) { return x.email === email; })) _trStageCache.push(a);
+  _trLogOpen(email);
+}
 function _imRenderCards(noRead) {
   var body = document.getElementById('importBody');
   _imLift(body);
-  if (!noRead) _imHwTodayLoad();   // today's HW answers, then draws again
+  if (!noRead) { _imHwTodayLoad(); _imTrialsLoad(); }   // today's HW answers and the trials, then draws again
   var today = (todayStudents || []).map(function (s) { return _imKey(s.name); });
   var isToday = function (n) { return today.indexOf(_imKey(n)) >= 0; };
   // Today's lesson logged (2026-10-07): green when Schedule and HW are done too,
@@ -113,17 +153,31 @@ function _imRenderCards(noRead) {
     if (s.calType !== 'trial' || rosterKeys.indexOf(k) >= 0 || trialKeys.indexOf(k) >= 0) return false;
     trialKeys.push(k); return true;
   }).map(function (s) { return s.name; });
+  // Past trials not logged yet go in Not logged (user, 2026-12-22).
+  var trialOpen = {};
+  _imTrialsOpen().forEach(function (a) {
+    var k = _imKey(a.name);
+    if (rosterKeys.indexOf(k) >= 0) return;
+    if (trialKeys.indexOf(k) < 0) {
+      if (a.trialDate >= _tdYmd()) return;   // today's come from the calendar, above
+      trialKeys.push(k); trials.push(a.name);
+    }
+    trialOpen[k] = a;
+  });
   var isTrial = function (n) { return trialKeys.indexOf(_imKey(n)) >= 0; };
-  var group = function (n) { return isToday(n) ? 0 : open(n) ? 1 : 2; };
+  var group = function (n) { return isToday(n) ? 0 : open(n) || trialOpen[_imKey(n)] ? 1 : 2; };
   var names = _imRoster.concat(trials).sort(function (a, b) {
     return group(a) - group(b) || a.localeCompare(b);
   });
   // One box like Today's (user, 2026-10-26; three boxes were tried): the title,
   // today's students (amber), then everyone else (blue; red past-open first).
   var trialCard = function (n) {
-    return '<div class="db-card im-card im-today im-trial"' + inStyle() + ' onclick="switchTab(\'trial\')" data-tip="Opens a tab.\nTrial Lesson, where trials are logged.">' +
+    // + Log once it's past: another day's, or today's when the day is over (like the students).
+    var a = trialOpen[_imKey(n)], log = a && (!isToday(n) || dayOver);
+    return '<div class="db-card im-card ' + (isToday(n) ? 'im-today' : 'im-unlog') + ' im-trial"' + inStyle() + ' onclick="switchTab(\'trial\')" data-tip="Opens a tab.\nTrial Lesson, where trials are logged.">' +
       '<div class="db-card-l"><span class="db-card-n">' + inqEsc(n) + '</span></div>' +
-      '<span class="im-steps im-today-grp"><span class="im-step im-today-tag">Trial</span></span>' +
+      '<span class="im-steps im-today-grp"><span class="im-step im-today-tag">Trial</span>' +
+        (log ? '<button class="im-step todo nolog opens-window" onclick="event.stopPropagation(); _imTrialLog(' + _auEsc(JSON.stringify(a.email)) + ')" data-tip="Opens a window.\nLog the trial, ' + _auEsc(_ckDay(a.trialDate)) + '.">+ Log</button>' : '') + '</span>' +
     '</div>';
   };
   var card = function (n) {
@@ -2122,6 +2176,7 @@ function _imLogClosed() {
   _imHwBack();
   if (!window._imDocked) return;
   window._imDocked = false;
+  var wasTrial = !!(window._imWin && window._imWin.trial);
   window._imWin = null;
   var w = document.getElementById('imLogWin');
   if (w) w.remove();
@@ -2129,6 +2184,7 @@ function _imLogClosed() {
   if (rs) rs.remove();
   // Read the Lesson checklist again: Import's cards / button and Audit's list follow (2026-10-08).
   _ckLoad(function () { _ckRedraw(); });
+  if (wasTrial) _imTrialsLoad();   // a trial just logged leaves Not logged
 }
 function _ckRedraw() {
   if (window._imDocked) return;   // another window opened meanwhile (the next lesson)
