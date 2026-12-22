@@ -197,51 +197,13 @@ function _trSmsText(first) {
 // Show the email exchange on each card. Gmail is the record, nothing is stored
 // here. Incoming messages get a green edge so a reply is obvious at a glance.
 // ── Offered times → one-click booking ────────────────────────────────────────
-// Parse the times out of HIS OWN sent messages, never out of their reply.
-// "Monday generally works, we can try Sep 7" is prose and any parser for it
-// would be confidently wrong sometimes. The offered lines are a format he
-// controls: "Wed, Sep 2 at 4:30 pm". He reads which one they took and clicks it.
-// Year comes from the card's inquiry date, per his rule.
+// The Book window lists the same open offers as the card (getOffers, exact
+// dates). It used to read them back out of the sent emails, which kept lapsed
+// times and took the year from the inquiry, so January came out a year early
+// (user, 2026-12-22).
 var _trThreadCache = {};
-var _TR_MONTHS = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
-
-function _trYearFromCard(a) {
-  var m = /(\d{4})/.exec((a && a.date) || '');
-  return m ? parseInt(m[1], 10) : (new Date()).getFullYear();
-}
 
 function _trPad(n) { return (n < 10 ? '0' : '') + n; }
-
-// Returns [{label, date:"yyyy-mm-dd", time:"HH:mm"}], in the order offered,
-// de-duplicated.
-function _trParseOfferedTimes(text, year) {
-  var out = [], seen = {};
-  var re = /\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*\.?,?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\s*(?:at|@|,)?\s*(\d{1,2}):(\d{2})\s*([ap])\.?m\.?/gi;
-  var m;
-  while ((m = re.exec(text || '')) !== null) {
-    var mon = _TR_MONTHS[m[1].slice(0, 3).toLowerCase()];
-    var day = parseInt(m[2], 10);
-    var hr  = parseInt(m[3], 10) % 12;
-    var min = parseInt(m[4], 10);
-    if (m[5].toLowerCase() === 'p') hr += 12;
-    if (mon === undefined || day < 1 || day > 31) continue;
-    var iso = year + '-' + _trPad(mon + 1) + '-' + _trPad(day);
-    var hhmm = _trPad(hr) + ':' + _trPad(min);
-    var key = iso + 'T' + hhmm;
-    if (seen[key]) continue;
-    seen[key] = true;
-    var d = new Date(year, mon, day);
-    var dayName = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
-    var monName = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][mon];
-    var h12 = (hr % 12) || 12;
-    out.push({
-      label: dayName + ' ' + monName + ' ' + day + ', ' + h12 + ':' + _trPad(min) + ' ' + (hr < 12 ? 'am' : 'pm'),
-      date:  iso,
-      time:  hhmm
-    });
-  }
-  return out;
-}
 
 // Paint the offered times INTO the booking step. They belong next to the date
 // and time fields they fill, not under the conversation.
@@ -249,13 +211,7 @@ function _trRenderOfferedSlots(email, p) {
   p = p || 'tr';
   var box = document.getElementById(p + 'OfferedSlots');
   if (!box) return;
-  var a = _trFindAccepted(email);
-  var t = _trThreadCache && _trThreadCache[email];
-  if (!a || !t || !t.messages) { box.innerHTML = ''; return; }
-
-  var mine = t.messages.filter(function (m) { return m.fromMe; })
-                       .map(function (m) { return m.text; }).join('\n');
-  var slots = _trParseOfferedTimes(mine, _trYearFromCard(a));
+  var slots = _trOffersFor(email);
   if (!slots.length) { box.innerHTML = ''; return; }
 
   box.innerHTML =
@@ -263,8 +219,11 @@ function _trRenderOfferedSlots(email, p) {
       '<div style="font-family:\'DM Mono\',monospace;font-size:10px;letter-spacing:1px;color:var(--muted);margin-bottom:6px">TIMES YOU OFFERED</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
         slots.map(function (s) {
+          var ev = _trAvBusy(s.date, _trMinOf(s.time));
+          if (ev) return '<button class="db-mini-btn" disabled style="text-decoration:line-through" data-tip="' +
+                   _msAttr('Taken.\n' + (ev.title || '') + ' is on the calendar then.') + '">' + inqEsc(_trOfferLabel(s)) + '</button>';
           return '<button class="db-mini-btn" onclick="_trPickSlot(\'' + s.date + '\',\'' + s.time + '\',\'' + p + '\')">' +
-                   inqEsc(s.label) +
+                   inqEsc(_trOfferLabel(s)) +
                  '</button>';
         }).join('') +
       '</div>' +
@@ -552,7 +511,7 @@ function _trMinOf(hhmm) { var p = hhmm.split(":"); return +p[0] * 60 + +p[1]; }
 function _trHhmm(m) { return _trPad(Math.floor(m / 60)) + ":" + _trPad(m % 60); }
 function _trShortTime(m) { var h = Math.floor(m / 60); return ((h % 12) || 12) + ":" + _trPad(m % 60); }
 
-// "Thu Oct 29, 6:30 pm": the shape _trParseOfferedTimes reads back.
+// "Thu Oct 29, 6:30 pm"
 function _trOfferLabel(o) {
   var p = o.date.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]), m = _trMinOf(o.time), h = Math.floor(m / 60);
   return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()] + " " +
@@ -614,6 +573,7 @@ function _trLoadAvEvents(done) {
 
 // ── On the card: what they were offered ─────────────────────────────────────
 function _trPaintOfferLines() {
+  if (_trBookWin && !_trBookWin.busy) _trRenderOfferedSlots(_trBookWin.email, 'tb');
   _trAcceptedCache.forEach(function (a) {
     var box = document.getElementById("fcof-" + emailToId(a.email || ""));
     if (!box) return;
@@ -1171,6 +1131,8 @@ function _trBook(p) {
   if (!email)                    { rpmHalf(stEl, 'Email missing', 'Without it they never get the confirmation.'); return; }
   if (email.indexOf('@') === -1) { rpmHalf(stEl, 'Not an email address'); return; }
   if (!date || !time)            { rpmHalf(stEl, 'Pick a date and time'); return; }
+  // From a card it is always a trial still to come (2026-12-22).
+  if (p === 'tb' && new Date(date + 'T' + time) < new Date()) { rpmHalf(stEl, 'That time has passed', 'Pick another day.'); return; }
   var stBox = document.getElementById(stEl); if (stBox) stBox.innerHTML = '';
   var btn = document.getElementById(p + 'BookBtn');
   if (p === 'tb') {
