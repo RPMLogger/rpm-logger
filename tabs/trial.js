@@ -85,8 +85,9 @@ function _trAcceptedCard(a) {
       '<div class="inq-acts">' +
         // Send-back sits bottom left, away from Email/Book, so it is never the
         // button your hand is already on. Link-button face (.link-btn, like
-        // Inquiry Archive): Email amber (your move), Book in the
-        // composer Send button's brighter grey (.bright).
+        // Inquiry Archive). Email/Text/Thread amber outline, like the offered
+        // days: they all lead to Book, which turns solid amber (.lead) once
+        // they have been written to (user, 2026-12-22). See _trConvLead.
         '<button class="link-btn tr-back-btn opens-window" onclick="_trReopenAsk(\'' + em + '\',' + (a.col || 0) + ', this)" ' +
           'data-tip="Asks first.\nCard goes back to Inquiries undecided.\nNothing is sent.\n(Not in Email list.)" data-tip-wrap>' + _TR_BACK_LABEL + '</button>' +
         // No Delete here (removed 2026-09-24): deleting a real person shrinks
@@ -101,7 +102,7 @@ function _trAcceptedCard(a) {
         // ONE door to the conversation (user, 2026-12-08): Email/Text until the
         // first message goes either way, then it turns into Thread.
         _trConvBtnHtml(a) +
-        '<button class="link-btn bright opens-window" onclick="_trBookAccepted(\'' + _trEsc(a.name || "") + '\',\'' + em + '\')" ' +
+        '<button class="link-btn bright opens-window tr-book-btn' + (_trConvLead(a.email) ? ' lead' : '') + '" onclick="_trBookAccepted(\'' + _trEsc(a.name || "") + '\',\'' + em + '\')" ' +
           'data-tip="Opens a window.\nBooking with their name and email.\nYou pick the date and time.\nCard moves to Trial Lesson once booked.\n(Not in Email list.)" data-tip-wrap data-tip-left>' + CALENDAR_ICON + '<span>Book</span></button>' +
       '</div>' +
     '</div>';
@@ -3156,6 +3157,9 @@ function _trConvHas(email) {
   return !!(t && t.messages && t.messages.length);
 }
 
+// Initiate only: once they have been written to, Book is the next step.
+function _trConvLead(email) { return _trThreadsKnown && _trConvHas(email || ''); }
+
 function _trConvInner(has) {
   return has ? TEXT_ICON + '<span>Thread</span>'
              : ENVELOPE_ICON + TEXT_ICON + '<span>Email/Text</span>';
@@ -3180,6 +3184,8 @@ function _trConvSyncAll() {
     b.disabled = false;
     b.innerHTML = _trConvInner(has);
     b.setAttribute('data-tip', _trConvTip(has));
+    var book = b.parentNode.querySelector('.tr-book-btn');   // Initiate cards only
+    if (book) book.classList.toggle('lead', has);
   });
 }
 

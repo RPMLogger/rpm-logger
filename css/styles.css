@@ -791,6 +791,11 @@ body.sb-open .sb-scrim { opacity: 1; pointer-events: auto; }
 .link-btn.bright  { color: var(--btn-main); border-color: color-mix(in srgb, var(--muted) 80%, transparent); background: transparent; }
 .link-btn.bright:hover:where(:not(:disabled)), .link-btn.bright.pressed
                   { color: var(--t-bright); border-color: rgba(255,255,255,0.4); background: var(--surface2); }
+/* Lead = the card's one next step, in the amber pedal (+ Log's fill). Book on an
+   Initiate card once they have been written to (user, 2026-12-22). */
+.link-btn.lead    { color: #111111; font-weight: 700; border-color: transparent; background: oklch(0.52 0.12 76); }
+.link-btn.lead:hover:where(:not(:disabled)), .link-btn.lead.pressed
+                  { color: #111111; border-color: transparent; background: oklch(0.58 0.14 76); }
 /* Green for a Google Sheet (spreadsheet green). It rests already a little
    lit (12% wash, 70% border) and goes further on hover (24%, solid border). */
 .link-btn.green   { color: var(--green); border-color: color-mix(in srgb, var(--green) 70%, transparent); background: color-mix(in srgb, var(--green) 12%, transparent); }
