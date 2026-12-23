@@ -279,7 +279,10 @@ function _calSvLoad() {
 // lessons at once, 7 lesson vs Personal / Doctors / Gigs, 8 holiday on a lesson day,
 // 10 regular missing (no lesson, no skip / reschedule logged), 12 biweekly on its
 // off week. "Known" hides a warning (kept in this browser).
+// Your own trips (Travel Agent) come first: "You are off", and a regular slot on a trip day
+// is not "missing", whether or not that student has a skip logged (user, 2026-12-23).
 var CAL_AZ_RULES = [
+  ['off',     'You are off'],
   ['clash',   'Two lessons at once'],
   ['mine',    'Lesson vs your own events'],
   ['holiday', 'Lesson on a holiday'],
@@ -330,22 +333,24 @@ function _calAnalyze() {
 function _calAzLoad(cb) {
   var mon = _calMonday(1);
   var url = getScriptUrl();
-  if (!url) { cb(_calAzRun(mon, _calSampleEvents(mon), [], _fcSample(), [])); return; }
+  if (!url) { cb(_calAzRun(mon, _calSampleEvents(mon), [], _fcSample(), [], [])); return; }
   var get = function(q) { return fetch(url + '?action=' + q).then(function(r) { return r.json(); }).catch(function() { return { success: false, message: 'No answer from Google.' }; }); };
   Promise.all([
     get('getCalendarWeek&weekStart=' + _calYmd(mon)),
     get('getOtherCalendarsWeek&weekStart=' + _calYmd(mon) + '&cals=personal,doctors,gigs,holidays'),
     get('getFixedCalendar'),
-    get('getSkipsStudents')
+    get('getSkipsStudents'),
+    get('getTripSummary')
   ]).then(function(r) {
     if (!r[0].success) { cb({ error: 'Next week did not load: ' + (r[0].message || 'unknown') }); return; }
     cb(_calAzRun(mon, r[0].events || [], r[1].success ? r[1].events || [] : null,
-      r[2].success ? r[2] : null, r[3].success ? r[3].students || [] : null));
+      r[2].success ? r[2] : null, r[3].success ? r[3].students || [] : null,
+      r[4].success ? (r[4].active || []).concat(r[4].past || []) : null));   // past = archived, which can happen before the trip is over
   });
 }
 
 // The rules. Returns { items: [{ id, rule, date, text }], notes: [] }.
-function _calAzRun(mon, events, other, fixed, skips) {
+function _calAzRun(mon, events, other, fixed, skips, trips) {
   var items = [], notes = [];
   var days = [0, 1, 2, 3, 4, 5, 6].map(function(i) { return _calYmd(_calAddDays(mon, i)); });
   var endYmd = _calYmd(_calAddDays(mon, 7));
@@ -356,6 +361,19 @@ function _calAzRun(mon, events, other, fixed, skips) {
   var who = function(l) { return "<em class='cal-az-who'>" + _calEsc(l.title) + "</em> – <i>" + _calFmt(l.startMin) + "</i>"; };   // the name a touch brighter than the rest (user, 2026-11-24)
   var dayOf = function(ymd) { return _calDayLabel(new Date(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10))); };
   var add = function(rule, date, key, text) { items.push({ id: rule + '|' + date + '|' + key, rule: rule, date: date, text: text }); };
+
+  // Your trips: off from tripStart up to the day before tripEnd (tripEnd = back teaching)
+  var off = {};
+  if (trips) {
+    trips.forEach(function(t) {
+      if (t.isTest || !t.tripStart || !t.tripEnd) return;
+      var d = days.filter(function(ymd) { return ymd >= t.tripStart && ymd < t.tripEnd; });
+      if (!d.length) return;
+      d.forEach(function(ymd) { off[ymd] = true; });
+      add('off', d[0], t.tripStart, "<em class='cal-az-who'>" + (d.length === 7 ? "Off all week" : d.length === 1 ? "Off this day" : "Off until " + dayOf(d[d.length - 1])) + "</em>" +
+        (t.location ? " – <i>" + _calEsc(t.location) + "</i>" : "") + " – Back teaching " + dayOf(t.tripEnd));
+    });
+  } else notes.push('Your trips did not load, so days off are not checked.');
 
   days.forEach(function(ymd) {
     var L = byDay[ymd] || [];
@@ -408,7 +426,7 @@ function _calAzRun(mon, events, other, fixed, skips) {
       // 10. Regular missing
       if (s.type === 'weekly' || s.week === next) {
         var has = lessons.some(function(l) { return _calAzSame(l.title, s.name); });
-        if (!has && !excused(s.name, 'from'))
+        if (!has && !off[days[s.dayIdx]] && !excused(s.name, 'from'))
           add('missing', days[s.dayIdx], s.name, "<em class='cal-az-who'>" + _calEsc(s.name) + "</em> – <i>Usually " + CAL_DAYS[s.dayIdx] + " " + _calFmt(s.startMin) + "</i> – No lesson and no skip logged");
       }
     });
