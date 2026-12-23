@@ -806,7 +806,7 @@ function _calRenderShell(mon) {
     "<div class='cal-status' id='calStatus'></div>" +
     "<div class='cal-wrap'><div class='cal-inner'>" +
       // corner screws + the top two over the rails removed (user, 2026-11-18); only the bottom two over the rails stay
-      "<span class='cr-bolt' style='left:calc(50% - 371px);bottom:10px'></span><span class='cr-bolt' style='right:calc(50% - 371px);bottom:10px'></span>" +   // and two at the bottom, matching (user, 2026-11-18)
+      "<span class='cr-bolt' style='left:5px;bottom:10px'></span><span class='cr-bolt' style='right:5px;bottom:10px'></span>" +   // and two at the bottom, matching (user, 2026-11-18)
       // the days row: no screws (user, 2026-11-03)
       "<div class='cal-head'><div></div>";
 
@@ -1170,7 +1170,7 @@ function _calInjectStyle() {
   st.id = 'calStyle';
   st.textContent =
     // The portal column is narrow; the grid breaks out wider on desktop so all 7 days fit.
-    "#calBody,#calGoogle{width:min(752px,calc(100vw - 40px));position:relative;left:50%;transform:translateX(-50%)}" +   // the Home rack's width (user, 2026-12-08; was up to 1200)
+    "#calBody,#calGoogle{width:min(calc(var(--rpm-col) - 8px),calc(100vw - 40px));position:relative;left:50%;transform:translateX(-50%)}" +   // the Home rack's width (user, 2026-12-08; was up to 1200)
     // ── The rack (user, 2026-11-03): the amp head's frame, handles, screws, two 64px rows ──
     // a rack unit, not an amp: one thin border; its edges line up with the cab's outer ring (user, 2026-11-03)
     ".cal-bar.cr{position:relative;box-sizing:border-box;margin:-5px 0 12px;border:1px solid #2c2c2c;border-radius:6px;background-color:var(--box)}" +   // 12px under the amp's feet, the same as above the week (user, 2026-11-04)
@@ -1240,7 +1240,7 @@ function _calInjectStyle() {
     ".cal-bar2.cr{margin-top:0}.cal-cals{gap:18px}.cal-cal-btns{gap:12px}" +
     // Both racks the Home rack's size, like the amp over the cab (user, 2026-11-09): its width (column − 8px) and height (56px row + 8.5px top/bottom).
     // To fit: the top rack drops its fake knob + grille, LCD 190 → 170. Delete these lines to undo.
-    "html body #calBody>.cal-bar.cr{width:min(752px,calc(100% - 8px));margin-left:auto;margin-right:auto}" +
+    "html body #calBody>.cal-bar.cr{width:min(calc(var(--rpm-col) - 8px),calc(100% - 8px));margin-left:auto;margin-right:auto}" +
     // and the Home rack's border + face: the amp's 4px double ring (was the plates' 2px), its box shade
     "html body #tab-calendar #calBody>.cal-bar.cr{box-shadow:0 0 0 4px #1e1e1e,0 0 0 5px #2c2c2c;background-color:var(--rpm-box-bg,var(--box));margin-bottom:12px}" +
     "html body #tab-calendar #calBody>.cal-bar.cr:first-child{margin-top:0}" +   // the gap above comes from the Home rack (styles.css, 48px between the rings on every tab; user, 2026-11-09)

@@ -75,7 +75,8 @@ body #tab-calendar .cal-inner, body #tab-calendar .cal-bar   /* the Calendar's c
 /* No darker sides outside the page column any more (user, 2026-10-26; were
    shaded from 2026-10-24): the grid runs edge to edge. */
 
-.container { width: 100%; max-width: 760px; position: relative; z-index: 1; }   /* wider column (user, 2026-10-27; was 600) */
+:root { --rpm-col: 1080px; }   /* THE portal width: header, racks, every box, the calendar (user, 2026-12-22: "the sides are almost a waste" on the Studio Display; was 760, 600 before 2026-10-27) */
+.container { width: 100%; max-width: var(--rpm-col); position: relative; z-index: 1; }
 
 /* ─── HEADER ──────────────────────────────────────────────────────────────── */
 .header {
@@ -5437,7 +5438,7 @@ html body #tab-calendar .cal-bar.cr:not(.cal-bar2)::after, html body #fcBody .ca
 body:has(#tab-fixedcal.active) .home-rack::before,
 html body #tab-calendar .cal-bar.cr:not(.cal-bar2)::before, html body #fcBody .cal-bar.cr:not(.fc-rack2)::before { bottom: -5px; }
 /* the Calendar racks the Home rack's width so the side lines line up (were 752 vs 749: 1.5px out each side) */
-html body #tab-calendar #calBody > .cal-bar.cr { width: min(752px, calc(100% - 11px)); margin-left: auto; margin-right: auto; }   /* never wider than the Home rack (752 = its column 760 − 8); the tab body is 1200 wide on big windows (user, 2026-11-11) */
+html body #tab-calendar #calBody > .cal-bar.cr { width: min(calc(var(--rpm-col) - 8px), calc(100% - 11px)); margin-left: auto; margin-right: auto; }   /* never wider than the Home rack (752 = its column 760 − 8); the tab body is 1200 wide on big windows (user, 2026-11-11) */
 /* ╠ join (user, 2026-11-10 sketch): the seam runs over the inner side line, so the inner line turns into the seam's lines and the side gap flows into the seam gap; the outer line runs straight down. */
 /* FEET STAND ON THE NEXT BORDER (user, 2026-11-09: "maybe legs sit on top of next border"): every gap under a unit with feet
    = the feet (14px between the outer rings) instead of 48px. Amp → rack, rack → tab box, Calendar / Fixed schedule bottom rack → week grid.
@@ -7547,3 +7548,40 @@ html body #tab-comms:not([data-cm-page="ic"]):not([data-cm-page="gb"]):not([data
 html body #tab-comms[data-cm-page="ic"] .cm-headbox .cm-pcol:has(#commsJumpIc) .cm-pcap,
 html body #tab-comms[data-cm-page="gb"] .cm-headbox .cm-pcol:has(#commsJumpGb) .cm-pcap,
 html body #tab-comms[data-cm-page="oth"] .cm-headbox .cm-pcol:has(#commsOthersBtn) .cm-pcap { color: #d8d5cf; }
+
+/* ═══ WIDER PORTAL (user, 2026-12-22): the column went 760 → 1080 (--rpm-col, by .container), so every list of
+   small cards runs in two columns and fills its box; left to right, then down. Under 900px of window: one column again. ═══ */
+@media (min-width: 900px) {
+  html body .container .tab-panel :is(.im-box, .gt-cards, .db-section, #enList, #skipsBody, #autoConfirmed, #incomingPayments, #_a#_b):has(> :is(.im-card, .incoming-card, .slc-scard, .en-card, .db-card)) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; align-items: start; align-content: start; }
+  html body .container .tab-panel :is(.im-box, .gt-cards, .db-section, #enList, #skipsBody, #autoConfirmed, #incomingPayments, #_a#_b):has(> :is(.im-card, .incoming-card, .slc-scard, .en-card, .db-card)) > :not(.td-bolt) { grid-column: 1 / -1; }   /* not the corner screws: a grid column would move them in */
+  html body .container .tab-panel :is(.im-box, .gt-cards, .db-section, #enList, #skipsBody, #autoConfirmed, #incomingPayments, #_a#_b) > :is(.im-card, .incoming-card, .slc-scard, .en-card, .db-card, #_a#_b#_c) {
+    grid-column: auto; width: auto; max-width: none; min-width: 0; margin: 0 0 10px !important; }
+}
+@media (min-width: 900px) {
+  /* Active Trips: the students in two columns too */
+  html body #tab-tripsummary :has(> .en-card.ts-row) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; align-items: start; }
+  html body #tab-tripsummary :has(> .en-card.ts-row) > :not(.ts-row, .td-bolt) { grid-column: 1 / -1; }
+  html body :is(#tab-tripsummary .en-card.ts-row, #_a#_b#_c#_d#_e#_f#_g) { width: auto; margin: 0 0 10px !important; }
+  /* Dashboards (Dashboard, Reviews, Financial, Trip History): heading + card groups two across */
+  html body :is(#tab-general .ld-cards, #rvSummaryBody .ld-cards, #triphistoryBody .ld-cards, #fin2TopInfo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 30px; align-items: start; }
+  html body :is(#tab-general .ld-cards, #rvSummaryBody .ld-cards, #triphistoryBody .ld-cards, #fin2TopInfo) > :not(.rv-group) { grid-column: 1 / -1; }
+  html body :is(#tab-general .ld-cards, #rvSummaryBody .ld-cards, #triphistoryBody .ld-cards, #fin2TopInfo, #_a#_b) > .rv-group { margin-top: 0 !important; min-width: 0; }
+  html body :is(#tab-general .ld-cards, #rvSummaryBody .ld-cards, #triphistoryBody .ld-cards, #fin2TopInfo, #_a#_b#_c) > .rv-group > .rv-card { max-width: none; margin-right: 0; }
+  html body #rvSummaryBody .ld-cards > .rv-group:has(> .rv-plan) { grid-column: 2; grid-row: 1 / span 5; }   /* Next 12 weeks is tall: the right column to itself, the short cards down the left */
+  html body #rvSummaryBody .ld-cards:has(> .rv-group > .rv-plan) > .rv-group:not(:has(> .rv-plan)) { grid-column: 1; }
+  html body #tab-dropbox .db-section > .db-cards-head { width: calc(50% - 7px); max-width: none; }   /* 27 STUDENTS … SINCE ADDED over the left column of cards */
+  html body #rvCurSum .ld-cards > .rv-group { width: calc(50% - 7px); }   /* Current students lines up with the left column above it */
+  html body #rvCurSum .ld-cards > .rv-group > :is(.rv-card, #_a#_b#_c) { max-width: none; margin-right: 0; }
+  /* Reviews: the student cards two across */
+  html body :is(#curReviewsBody, #endReviewsBody, #rvLeftBody):has(> .en-scard) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; align-items: start; }
+  html body :is(#curReviewsBody, #endReviewsBody, #rvLeftBody):has(> .en-scard) > :not(.en-scard) { grid-column: 1 / -1; }
+  html body :is(#curReviewsBody, #endReviewsBody, #rvLeftBody) > :is(.en-scard, #_a#_b#_c#_d) { max-width: none; margin: 0 0 10px !important; }
+  /* Intake Analysis: Who applied is the tall one, so it takes the right column; the rest go down the left */
+  html body #trialAnalysisBody > .ld-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 30px; align-items: start; grid-template-rows: auto auto 1fr; }
+  html body #trialAnalysisBody > .ld-cards > * { grid-column: 1; margin-top: 0 !important; min-width: 0; }
+  html body #trialAnalysisBody > .ld-cards > .rv-group:nth-child(2) { grid-column: 2; grid-row: 1 / span 3; }
+  html body #trialAnalysisBody > .ld-cards .rv-group > :is(.rv-card, #_a#_b#_c) { max-width: none; margin-right: 0; }
+  html body #tab-skips .ms-sw.sk-sorts { width: max-content; margin: 0 0 6px auto; transform: none; }   /* on the right card's edge */
+}
+.tr-steps { justify-content: flex-start; column-gap: 120px; }   /* the two step columns side by side, not at the box's two ends (user, 2026-12-22) */
