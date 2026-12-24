@@ -85,3 +85,18 @@ html body:has(#tab-home.active, #tab-audit.active) .container > .alarm-rack + .h
 html body:has(#tab-fixedcal.active) .container > .alarm-rack + .home-rack { margin-bottom: 17px; }
 html body.rk-lessons .container > .alarm-rack:has(+ .home-rack) { margin-top: calc(var(--rk-gap) - 58px) !important; margin-bottom: var(--rk-gap) !important; }
 html body.rk-lessons .container > .alarm-rack + .home-rack { margin-top: 0 !important; margin-bottom: var(--rk-gap) !important; }
+
+/* THE BUTTON RACK (user, 2026-12-24): the alarm rack's twin, right under the amp: To-Do · Notes · Dropbox · Reviews · Financial.
+   Same unit, screws, row and lettering; a square push button (the ☰ / Home face) where the socket was. Open tab = button pressed in,
+   its light on (the screen's green: red above a hole means an alarm) and its name brighter. */
+.br-row { grid-template-columns: repeat(5, 1fr); justify-items: center; }
+.br-btn { width: 70px; }
+.br-pb { display: block; box-sizing: border-box; width: 19px; height: 19px; border-radius: 4px; border: 1px solid #111; background: linear-gradient(#3a3a3a, #232323); box-shadow: 0 1px 0 #000, inset 0 1px 0 rgba(255,255,255,.12); }
+.br-btn:hover .br-pb { background: linear-gradient(#444, #2a2a2a); }
+.br-btn:active .br-pb, body:has(#tab-todo.active) .br-btn[data-k=todo] .br-pb, body:has(#tab-notes.active) .br-btn[data-k=notes] .br-pb, body:has(#tab-dropbox.active) .br-btn[data-k=dropbox] .br-pb, body:has(#tab-reviews.active) .br-btn[data-k=reviews] .br-pb, body:has(#tab-financial2.active) .br-btn[data-k=financial2] .br-pb { background: linear-gradient(#1c1c1c, #262626); box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(255,255,255,.06); }
+body:has(#tab-todo.active) .br-btn[data-k=todo] .al-led, body:has(#tab-notes.active) .br-btn[data-k=notes] .al-led, body:has(#tab-dropbox.active) .br-btn[data-k=dropbox] .al-led, body:has(#tab-reviews.active) .br-btn[data-k=reviews] .al-led, body:has(#tab-financial2.active) .br-btn[data-k=financial2] .al-led { background: radial-gradient(circle at 35% 35%, oklch(.86 .09 145), oklch(.68 .13 145)); box-shadow: 0 0 0 1px #0a0a0a, 0 0 5px oklch(.63 .19 145 / .6); }
+body:has(#tab-todo.active) .br-btn[data-k=todo] .hr-cap, body:has(#tab-notes.active) .br-btn[data-k=notes] .hr-cap, body:has(#tab-dropbox.active) .br-btn[data-k=dropbox] .hr-cap, body:has(#tab-reviews.active) .br-btn[data-k=reviews] .hr-cap, body:has(#tab-financial2.active) .br-btn[data-k=financial2] .hr-cap { color: #9a9a9a; }
+html body .container > .btn-rack { margin-top: -34px; margin-bottom: 12px; }   /* takes the alarm rack's place under the amp; the alarm rack follows at the rack's gap */
+html body .container > .btn-rack + .alarm-rack:has(+ .home-rack) { margin-top: 0; }
+html body.rk-lessons .container > .btn-rack { margin-top: calc(var(--rk-gap) - 58px) !important; }
+html body.rk-lessons .container > .btn-rack + .alarm-rack:has(+ .home-rack) { margin-top: 0 !important; }

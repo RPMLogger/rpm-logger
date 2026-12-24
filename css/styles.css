@@ -7428,8 +7428,11 @@ html body .tt-pick .link-btn[data-pk="other"].on:is(*, #_a#_b#_c#_d) { color: #f
 html body .tt-pick .link-btn[data-pk="other"] .gt-caret { color: var(--muted); font-size: 9px; }
 /* PRIVACY (user, 2026-11-28: "when I show the portal to friends the dollar amounts show"): the amp's leftmost knob (was the spare) blurs every $ amount;
    core/privacy.js wraps each amount in .rpm-money while it's on. On = the knob turned and its caption lit, like the open tab's knob. */
-html body .header .amp-knob[data-k=privacy].on .amp-knob-k::after { transform: rotate(90deg); }
-html body .header .amp-knob[data-k=privacy].on .amp-knob-l { color: #9a9a9a; }
+/* a button now (user, 2026-12-24): left of Refresh, so three buttons each side of the knobs; on = the Magnifier's grey inverse */
+html body .header .hdr-home.hdr-mag.hdr-priv { right: 161.5px; }   /* Refresh 127.5 + 34, the trio's spacing */
+html body .header .hdr-priv .hdr-mag-i.hdr-priv-i { left: 4.5px; top: 4.5px; width: 15px; height: 15px; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='2.8'/%3E%3Cpath d='M4 20 20 4'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='2.8'/%3E%3Cpath d='M4 20 20 4'/%3E%3C/svg%3E"); }
+html body .header .amp-knobs { left: 50%; }   /* five knobs, centred: three buttons each side now (was 17.5px left of centre) */
+html body .home-rack .hr-screen { left: 50%; transform: translate(-50%, -50%); }
 body.priv-on .rpm-money { filter: blur(5px); user-select: none; -webkit-user-select: none; }
 body.priv-on .rpm-money-svg { filter: blur(4px); }
 body.priv-on :is(#cashAmount, #f2ExPrice, input[id*="amount" i], input[id*="price" i]) { filter: blur(5px); }
@@ -7448,13 +7451,9 @@ body.priv-on :is(#cashAmount, #f2ExPrice, input[id*="amount" i], input[id*="pric
 .im-dm-item .im-d { line-height: 1.8; }
 
 /* ── Home rack + amp, 2026-12-08 (user) ───────────────────────────────────────────────────────
-   Top row: the screen all the way left with the Calendar's stacked ˄ ˅ on its right; To-Do · Notes · Dropbox ·
-   Reviews · Financial = five knobs together (Reviews / Financial were square buttons), evenly spaced,
-   centred between the screen and the VU. */
-html body .home-rack > .hr-row { padding-left: 271px; padding-right: 106px; gap: 0; }   /* 271 = the screen block's right edge; 106 = the VU's left edge from the right */
-html body .home-rack .hr-screen { left: 40px; transform: translate(0, -50%); gap: 14px; }
-html body .home-rack .hr-knobs { display: flex; margin: 0 auto; }
-html body .home-rack .hr-knobs .hr-col { width: 62px; margin: 0; align-items: center; }
+   Top row: the screen in the middle with the Calendar's stacked ˄ ˅ on its right, the VU at the right. Its five knobs
+   are buttons in their own rack now (user, 2026-12-24; #btnRack, css/msgrack.css). */
+html body .home-rack .hr-screen { gap: 14px; }
 html body .home-rack .hr-ud { display: flex; flex-direction: column; gap: 2px; }
 html body .home-rack .hr-ud .hr-arw { width: 23px; height: 17px; padding: 0; font-size: 0; border: 1px solid #070707; border-radius: 3px; background: linear-gradient(#202020, #141414);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 1px 2px rgba(0,0,0,.85); color: oklch(.55 .05 145); }
