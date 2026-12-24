@@ -6,7 +6,7 @@
 // Redraws when the Lessons tab opens/closes or its content changes, on resize, and once a second (cards opening etc.);
 // the layer is only rewritten when something actually moved.
 (function () {
-  var RAIL = 40, OVER = 6, last = '';
+  var RAIL = 34, OVER = 0, last = '';   // OVER = how far the rails stick out past the units: flush on both sides, like the top (user, 2026-12-24: "make the side align"; was 40 / 6)
 
   var NO_RACK = ['fixedcal'];   // Calendar back in (user, 2026-11-18): rails at the amp's width, running down behind the long rack + week grid   // every tab has the rack except these two: their grids are wider than the rack (user, 2026-11-15)
   function lessonsOpen() {
@@ -101,8 +101,8 @@
     // the rail holes: ONE open hole in every gap between units, centred, in the screws' column, round and the screws' size (user, 2026-12-24; were two small square ones)
     var hole = function (y) {
       var ty = Math.round(y - 5.5);
-      html += '<span class="rk-hole" style="left:' + (lx + 18) + 'px;top:' + ty + 'px"></span>' +
-              '<span class="rk-hole" style="left:' + (rx + RAIL - 29) + 'px;top:' + ty + 'px"></span>';
+      html += '<span class="rk-hole" style="left:' + (lx + OVER + 12) + 'px;top:' + ty + 'px"></span>' +
+              '<span class="rk-hole" style="left:' + (rx + RAIL - OVER - 23) + 'px;top:' + ty + 'px"></span>';
     };
     var sorted = holeUnits.slice().sort(function (p, q) { return p.t - q.t; });
     for (var i = 1; i < sorted.length; i++) if (sorted[i].t - sorted[i - 1].b > 15) hole((sorted[i - 1].b + sorted[i].t) / 2);   // not between two joined pieces

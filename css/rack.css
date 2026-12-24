@@ -24,7 +24,7 @@
 #rkLayer .rk-below { height: 22px; background: linear-gradient(180deg, rgba(0,0,0,.6), rgba(0,0,0,.25) 40%, transparent); }
 #rkLayer .rk-above { height: 8px;  background: linear-gradient(0deg, rgba(0,0,0,.4), transparent); }
 #rkLayer .rk-rail {   /* flat stamped steel: crisp edges, punched holes with a lit lip, faint sheen down the length */
-  position: absolute; width: 40px;
+  position: absolute; width: 34px;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='1' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .6 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='.07'/%3E%3C/svg%3E"),   /* matte powder-coat grain (user: less texture, not plastic; brushed streaks + sheen removed) */
     repeating-linear-gradient(90deg, rgba(255,255,255,.006) 0 1px, transparent 1px 3px),
@@ -34,9 +34,9 @@
     inset 2px 0 0 rgba(0,0,0,.35), inset -2px 0 0 rgba(0,0,0,.35),
     0 0 0 1px rgba(0,0,0,.55);
 }
-#rkLayer .rk-rail.rk-l { border-radius: 10px 0 0 10px; }   /* rounded top and bottom alike (user, 2026-11-15) */
-#rkLayer .rk-rail.rk-r { border-radius: 0 10px 10px 0; }
-#rkLayer .rk-back { border-radius: 10px; }
+#rkLayer .rk-rail.rk-l { border-radius: 15px 0 0 15px; }   /* rounded top and bottom alike (user, 2026-11-15) */
+#rkLayer .rk-rail.rk-r { border-radius: 0 15px 15px 0; }
+#rkLayer .rk-back { border-radius: 15px; }   /* flush with the units' outer rings, so the same corner: 10px + the 5px ring (user, 2026-12-24) */
 /* the rail holes: ONE open hole in every gap, centred, right under the boxes' screws (user, 2026-12-24; were two square ones; core/rack.js places them) */
 #rkLayer .rk-hole { position: absolute; width: 11px; height: 11px; border-radius: 50%;   /* a screw's empty seat: the screw's own 11px circle, a worn rim round a black threaded hole (user, 2026-12-24: "resemble the screw") */
   background: radial-gradient(circle, #000 0 3.1px, #2b2c2e 3.5px 3.9px, #101112 4.4px 5.5px); box-shadow: 0 1px 0 rgba(255,255,255,.07); }
