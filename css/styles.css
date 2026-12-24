@@ -6973,8 +6973,8 @@ html body #tab-home.tab-panel.active { aspect-ratio: auto; height: auto; min-hei
 #tab-home #todayBody .td-wk-box { border: 0 !important; background: none !important; box-shadow: none !important; margin: 0 !important; max-width: none !important; width: 100% !important; border-radius: 0 !important; }
 #tab-home #todayBody .td-wk-box::before, #tab-home #todayBody .td-wk-box::after { display: none !important; }
 #tab-home #todayBody .hr-bolt, #tab-home #todayBody .td-bolt { display: none !important; }
-#tab-home .hm-au .au-spk::before { opacity: 0.6; }
-#tab-home .hm-au .au-sb { opacity: 0.6; }
+#tab-home .hm-au .au-spk::before { opacity: 0.3; }   /* half as visible (user, 2026-12-24; was 0.6) */
+#tab-home .hm-au .au-sb { opacity: 0.3; }   /* half as visible (user, 2026-12-24; was 0.6) */
 html body #tab-home .td-day-cal { border-color: #5e4d2a; }
 html body #tab-home .td-day-cal .td-hol-mo { color: #5e4d2a; border-bottom-color: #5e4d2a; }
 html body #tab-home .td-day-cal .td-hol-dd { color: #5e4d2a; }

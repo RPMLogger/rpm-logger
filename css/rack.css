@@ -64,19 +64,20 @@ html body.rk-lessons #importBody .im-box ~ .im-box { margin-top: var(--rk-gap-z)
       Were 42-45 on the slim racks (one screw, centred), 51-55 on the Home rack, 107 on the amp, 29.5 on boxes with 9px screws.
       --rk-z = the scale the box is drawn at. !important: the screws carry inline places. ── */
 body.rk-lessons { --rk-z: 1; --rk-sx: 6px; --rk-sy: 8.5px; }   /* 1px border + 6 + half a screw = 12.5; 1 + 8.5 + 5.5 = 15 */
+html body.rk-lessons #importBody .im-split > :is(.im-sec-box, .im-head-card) { --rk-z: var(--content-scale); margin-left: calc(4px / var(--rk-z)); margin-right: calc(4px / var(--rk-z)); }   /* student page: the same screws and width (2026-12-24) */
 html body.rk-lessons .container > .tab-panel .td-wk-box { --rk-z: var(--content-scale); width: calc(100% - 8px / var(--rk-z)); }   /* 4px in each side on screen = exactly the racks' width (its 8px was scaled to 6.4) */
 html body.rk-lessons .container > :is(.home-rack, .alarm-rack, .tab-panel, #_a#_b) > :is(.hr-bolt, .td-bolt),
-html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt, .td-bolt) { width: calc(11px / var(--rk-z)); height: calc(11px / var(--rk-z)); margin: 0; }
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) :is(.td-wk-box, .im-sec-box, .im-head-card) > :is(.hr-bolt, .td-bolt) { width: calc(11px / var(--rk-z)); height: calc(11px / var(--rk-z)); margin: 0; }
 html body.rk-lessons .container > :is(.home-rack, .alarm-rack, .tab-panel, #_a#_b) > :is(.hr-bolt, .td-bolt)[style*="left"],
-html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt, .td-bolt)[style*="left"] { left: calc(var(--rk-sx) / var(--rk-z)) !important; right: auto !important; }
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) :is(.td-wk-box, .im-sec-box, .im-head-card) > :is(.hr-bolt, .td-bolt)[style*="left"] { left: calc(var(--rk-sx) / var(--rk-z)) !important; right: auto !important; }
 html body.rk-lessons .container > :is(.home-rack, .alarm-rack, .tab-panel, #_a#_b) > :is(.hr-bolt, .td-bolt)[style*="right"],
-html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt, .td-bolt)[style*="right"] { right: calc(var(--rk-sx) / var(--rk-z)) !important; left: auto !important; }
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) :is(.td-wk-box, .im-sec-box, .im-head-card) > :is(.hr-bolt, .td-bolt)[style*="right"] { right: calc(var(--rk-sx) / var(--rk-z)) !important; left: auto !important; }
 html body.rk-lessons .container > :is(.home-rack, .alarm-rack, .tab-panel, #_a#_b) > :is(.hr-bolt[style*="25%"], .td-bolt[style*="top"]),
-html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt[style*="25%"], .td-bolt[style*="top"]) { top: calc(var(--rk-sy) / var(--rk-z)) !important; bottom: auto !important; }
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) :is(.td-wk-box, .im-sec-box, .im-head-card) > :is(.hr-bolt[style*="25%"], .td-bolt[style*="top"]) { top: calc(var(--rk-sy) / var(--rk-z)) !important; bottom: auto !important; }
 html body.rk-lessons .container > :is(.home-rack, .alarm-rack, .tab-panel, #_a#_b) > :is(.hr-bolt[style*="75%"], .td-bolt[style*="bottom"]),
-html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt[style*="75%"], .td-bolt[style*="bottom"]) { bottom: calc(var(--rk-sy) / var(--rk-z)) !important; top: auto !important; }
-html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt, .td-bolt)::before,
-html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt, .td-bolt)::after { left: calc(2.5px / var(--rk-z)); right: calc(2.5px / var(--rk-z)); top: calc(5px / var(--rk-z)); height: calc(1px / var(--rk-z)); }
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) :is(.td-wk-box, .im-sec-box, .im-head-card) > :is(.hr-bolt[style*="75%"], .td-bolt[style*="bottom"]) { bottom: calc(var(--rk-sy) / var(--rk-z)) !important; top: auto !important; }
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) :is(.td-wk-box, .im-sec-box, .im-head-card) > :is(.hr-bolt, .td-bolt)::before,
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) :is(.td-wk-box, .im-sec-box, .im-head-card) > :is(.hr-bolt, .td-bolt)::after { left: calc(2.5px / var(--rk-z)); right: calc(2.5px / var(--rk-z)); top: calc(5px / var(--rk-z)); height: calc(1px / var(--rk-z)); }
 /* the amp: its four screws at its own corners (the bottom two were above the gold line). -90.5 / -114.5 = where .header::before draws the amp */
 html body.rk-lessons .header .hdr-amp-screws i:nth-child(odd)  { left: 11px !important; right: auto !important; }
 html body.rk-lessons .header .hdr-amp-screws i:nth-child(even) { right: 11px !important; left: auto !important; }

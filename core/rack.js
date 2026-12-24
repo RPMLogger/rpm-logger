@@ -22,7 +22,7 @@
     var out = [], y = scrollY, x = scrollX;
     document.querySelectorAll('.container > .home-rack, .container > .alarm-rack, .tab-panel.active, .tab-panel.active .td-wk-box, .tab-panel.active .cr.rpm-rack, .tab-panel.active .im-split > .im-sec-box, .tab-panel.active .im-split > .im-head-card, #importBody > .rpm-loading:first-child, #importBody > .rk-ghost').forEach(function (e) {
       var r = e.getBoundingClientRect(), cs = getComputedStyle(e);
-      if (r.height <= 30 || r.width <= 600 || cs.display === 'none' || cs.borderTopWidth === '0px') return;
+      if (r.height <= 30 || r.width <= 600 || cs.display === 'none' || (cs.borderTopWidth === '0px' && !e.matches('.im-head-card + .im-sec-box'))) return;   // the student page's first section is joined to the head card: no top line, still a unit
       var s = ring(e);
       out.push({ l: r.left - s + x, r: r.right + s + x, t: r.top + y, b: r.bottom + y });
     });
@@ -105,7 +105,7 @@
               '<span class="rk-hole" style="left:' + (rx + RAIL - 29) + 'px;top:' + ty + 'px"></span>';
     };
     var sorted = holeUnits.slice().sort(function (p, q) { return p.t - q.t; });
-    for (var i = 1; i < sorted.length; i++) hole((sorted[i - 1].b + sorted[i].t) / 2);
+    for (var i = 1; i < sorted.length; i++) if (sorted[i].t - sorted[i - 1].b > 15) hole((sorted[i - 1].b + sorted[i].t) / 2);   // not between two joined pieces
     if (gb) hole(gb + 12);
     if (!L) { L = document.createElement('div'); L.id = 'rkLayer'; L.setAttribute('aria-hidden', 'true'); document.body.prepend(L); }
     // no height on the layer (user, 2026-11-19): it was set to the page height, which counts the layer itself, so it only
