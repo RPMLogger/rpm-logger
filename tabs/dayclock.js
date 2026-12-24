@@ -128,7 +128,7 @@ function _dcRender() {
   // no Loading sign and no NO LESSONS TODAY screen here (user, 2026-11-23): an empty spacer keeps Recap in place
   var secs = (_dcRows === null || !m.lessons.length) ? '<div class="dc-sec dc-msg"></div>' :
     m.lessons.map(function (L) { return _dcSec(L, m); }).join('');
-  rack.innerHTML = '<span class="hr-bolt" style="left:10px"></span><span class="hr-bolt" style="right:10px"></span>' +
+  rack.innerHTML = '<span class="hr-bolt" style="left:10px;top:calc(25% - 7.5px)"></span><span class="hr-bolt" style="left:10px;top:calc(75% - 7.5px)"></span><span class="hr-bolt" style="right:10px;top:calc(25% - 7.5px)"></span><span class="hr-bolt" style="right:10px;top:calc(75% - 7.5px)"></span>' +
     '<div class="dc-row">' +
       '<div class="dc-sec dc-clk"><span class="dc-nm hr-cap">Clock</span><span class="dc-lcd dc-big" id="dcNow"></span></div>' +
       secs +

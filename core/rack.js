@@ -87,9 +87,9 @@
     // open (unboxed) content below the last box still carries the rack down to it
     var boxBot = Math.max.apply(null, bs.map(function (b) { return b.b; })), tabBot = ap ? ap.getBoundingClientRect().bottom + scrollY : 0;
     var bot = (tabBot > boxBot + 40 ? tabBot : boxBot) + 5 + OVER;   // runs past the last box as far as the rails stick out at the sides (user, 2026-11-25)
-    // Calendar + Fixed schedule: a short strip of rail always shows under the grid, with two holes (user, 2026-11-18)
+    // Calendar + Fixed schedule: a short strip of rail always shows under the grid, with one hole (user, 2026-11-18; one since 2026-12-24)
     var gis = [].filter.call(document.querySelectorAll('#tab-calendar.active .cal-inner'), function (e) { return e.offsetHeight; }), gb = 0;
-    if (gis.length) { gb = Math.max.apply(null, gis.map(function (e) { return e.getBoundingClientRect().bottom + scrollY + ring(e); })); bot = Math.max(bot, gb + 34); }
+    if (gis.length) { gb = Math.max.apply(null, gis.map(function (e) { return e.getBoundingClientRect().bottom + scrollY + ring(e); })); bot = Math.max(bot, gb + 23); }
     var lx = Math.round(left), rx = Math.round(right - RAIL), w = Math.round(right - left), h = Math.round(bot - top);
     var html = '<div class="rk-back" style="left:' + lx + 'px;top:' + Math.round(top) + 'px;width:' + w + 'px;height:' + h + 'px"></div>';
     all.forEach(function (b) {
@@ -98,21 +98,15 @@
     });
     html += '<div class="rk-rail rk-l" style="left:' + lx + 'px;top:' + Math.round(top) + 'px;height:' + h + 'px"></div>' +
             '<div class="rk-rail rk-r" style="left:' + rx + 'px;top:' + Math.round(top) + 'px;height:' + h + 'px"></div>';
-    // the rail holes: exactly two in every gap between units, centred, in the screws' column (user, 2026-11-14)
+    // the rail holes: ONE open hole in every gap between units, centred, in the screws' column, round and the screws' size (user, 2026-12-24; were two small square ones)
+    var hole = function (y) {
+      var ty = Math.round(y - 5.5);
+      html += '<span class="rk-hole" style="left:' + (lx + 18) + 'px;top:' + ty + 'px"></span>' +
+              '<span class="rk-hole" style="left:' + (rx + RAIL - 29) + 'px;top:' + ty + 'px"></span>';
+    };
     var sorted = holeUnits.slice().sort(function (p, q) { return p.t - q.t; });
-    for (var i = 1; i < sorted.length; i++) {
-      var mid = (sorted[i - 1].b + sorted[i].t) / 2;
-      [mid - 10, mid + 10].forEach(function (y) {
-        var ty = Math.round(y - 2.25);
-        html += '<span class="rk-hole" style="left:' + (lx + 21) + 'px;top:' + ty + 'px"></span>' +
-                '<span class="rk-hole" style="left:' + (rx + RAIL - 26) + 'px;top:' + ty + 'px"></span>';
-      });
-    }
-    if (gb) [gb + 12, gb + 24].forEach(function (y) {
-      var ty = Math.round(y - 2.25);
-      html += '<span class="rk-hole" style="left:' + (lx + 21) + 'px;top:' + ty + 'px"></span>' +
-              '<span class="rk-hole" style="left:' + (rx + RAIL - 26) + 'px;top:' + ty + 'px"></span>';
-    });
+    for (var i = 1; i < sorted.length; i++) hole((sorted[i - 1].b + sorted[i].t) / 2);
+    if (gb) hole(gb + 12);
     if (!L) { L = document.createElement('div'); L.id = 'rkLayer'; L.setAttribute('aria-hidden', 'true'); document.body.prepend(L); }
     // no height on the layer (user, 2026-11-19): it was set to the page height, which counts the layer itself, so it only
     // ever grew: after a long tab, a short one (Dropbox) kept thousands of px of empty scroll. The pieces place themselves.

@@ -763,6 +763,7 @@ function _calRenderShell(mon) {
   // The old two-rack markup is in git (before 2026-11-18) if this is undone.
   var html =
     "<div class='cal-bar cr cal-long'>" +
+      "<span class='cr-bolt' style='left:8.5px;top:8.5px'></span><span class='cr-bolt' style='right:8.5px;top:8.5px'></span>" +   // top corner screws, on the rails now the grid is the racks' width; 8.5 in, not 6: the grid's own edge sits 2.5px further out (2026-12-24)
       // three parts with a slot over each rail between them, where its two screws sit (user, 2026-11-18)
       "<div class='cr-row cal-cals cal-3'>" +
         // THREE LEVELS at the Home rack's width (user, 2026-12-08): screens / tool buttons / ON switches
@@ -824,14 +825,14 @@ function _calRenderShell(mon) {
     "<div class='cal-status' id='calStatus'></div>" +
     "<div class='cal-wrap'><div class='cal-inner'>" +
       // corner screws + the top two over the rails removed (user, 2026-11-18); only the bottom two over the rails stay
-      "<span class='cr-bolt' style='left:5px;bottom:10px'></span><span class='cr-bolt' style='right:5px;bottom:10px'></span>" +   // and two at the bottom, matching (user, 2026-11-18)
+      "<span class='cr-bolt' style='left:8.5px;bottom:8.5px'></span><span class='cr-bolt' style='right:8.5px;bottom:8.5px'></span>" +   // and two at the bottom, matching (user, 2026-11-18)
       // the days row: no screws (user, 2026-11-03)
       "<div class='cal-head'><div></div>";
 
   for (var d = 0; d < 7; d++) {
     var day = _calAddDays(mon, d);
     // the rack's two screws: top of the days row, on the Mon | Tue and Sat | Sun lines (user, 2026-11-20)
-    html += "<div class='" + (_calYmd(day) === today ? 'today' : '') + "'>" + CAL_DAYS[d].toUpperCase() + "<b>" + day.getDate() + "</b>" + (d === 0 || d === 5 ? "<span class='cr-bolt cal-hb'></span>" : "") + "</div>";
+    html += "<div class='" + (_calYmd(day) === today ? 'today' : '') + "'>" + CAL_DAYS[d].toUpperCase() + "<b>" + day.getDate() + "</b>" + "</div>";   // no screws in the days row: the two over the old narrower rails are gone (2026-12-24)
   }
   html += "</div><div class='cal-body' id='calGridBody' style='height:" + totalPx + "px'><div class='cal-gutter'>";
 
@@ -1273,7 +1274,7 @@ function _calInjectStyle() {
     "html body #tab-calendar #calBody>.cal-bar.cr.cal-long::after{display:none}" +
     // the ring (the grid's plate ring) drawn round top + sides only, in ::before, so nothing clips the student list below the rack
     "html body #tab-calendar #calBody>.cal-bar.cr.cal-long::before{display:block;content:'';position:absolute;inset:-4px -4px -6px -4px;border-radius:9px 9px 0 0;pointer-events:none;box-shadow:inset 0 0 0 1px #2c2c2c,inset 0 0 0 3px #1e1e1e;clip-path:inset(0 0 3px 0)}" +
-    "html body #tab-calendar #calBody>.cal-bar.cr.cal-long>.cr-bolt{display:block}" +
+    "html body #tab-calendar #calBody>.cal-bar.cr.cal-long>.cr-bolt{display:block;margin:0}html body #tab-calendar .cal-inner>.cr-bolt{margin:0}" +
     "#calBody .cal-bar.cal-long>.cr-row{padding:8.5px 24px;gap:0}#calBody .cal-long>.cr-row>*{flex:none}#calBody .cal-long>.cr-row>.cr-sp{flex:1 1 0;min-width:8px}" +   // only the spacers make the gaps, all equal
     "body.rk-lessons #tab-calendar{--rpm-box-ring:0 0 0 2px #1e1e1e,0 0 0 3px #2c2c2c}" +   // the rack tabs' thick ring off here: the long rack + grid keep their plate ring (user, 2026-11-18)
     // the row in three parts round the rail slots: the middle part sits exactly between the rails (their hole columns ±365.5px from the middle)
@@ -1314,7 +1315,7 @@ function _calInjectStyle() {
     "#calBody .cal-updn{display:flex;flex-direction:column;gap:2px;margin-left:6px}html body #calBody .cal-bar .cal-updn .cr-btn{width:23px;height:17px;border-radius:3px;border-color:#070707;background:linear-gradient(#202020,#141414);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 1px 2px rgba(0,0,0,.85)}html body #calBody .cal-bar .cal-updn .cr-btn{color:oklch(.55 .05 145)}html body #calBody .cal-bar .cal-updn .cr-btn:hover{color:oklch(.72 .08 145)}html body #calBody .cal-bar .cal-updn .cr-btn:active{background:#121212;box-shadow:inset 0 1px 2px #000}#calBody .cal-updn .cr-btn{padding:0}#calBody .cal-updn svg{display:block;width:8px;height:5px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}" +
     // the week display + W / B meter + student search engraved into the panel like LESSONS (user, 2026-11-20): black edge, deep inner shadow, dark line above, light line below; green glass kept
     "html body #calBody .cal-long .cr-lcd,html body #calBody .cal-long .cr-lr,html body #calBody .cal-long .cal-search .rpm-field{border:1px solid #000;box-shadow:inset 0 4px 8px #000,inset 0 -1px 0 rgba(255,255,255,.04),0 -1px 0 rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.11)}" +
-    "#calBody .cal-head>div{position:relative}#calBody .cal-head .cal-hb{position:absolute;right:-8px;top:6px;left:auto}" +
+    "#calBody .cal-head>div{position:relative}" +
     // the selector knob (user, 2026-11-20): the Fixed schedule knob's look, labels in the STUDENT / OTHERS lettering, a red light on the one it points at
     // knob at 80%, no box behind it; lines, names + pointer in the rack's caption grey (BIRTHDAYS etc.) (user, 2026-11-20: slate box tried, didn't fit the rack)
     "#calBody .cal-3 .cl-knobs{zoom:.8;padding:6px 10px}" +

@@ -83,5 +83,5 @@ html body .container > .alarm-rack + .home-rack { margin-top: 0; margin-bottom: 
 html body:has(#tab-home.active, #tab-audit.active) .container > .alarm-rack + .home-rack { margin-bottom: 58px; }
 /* (Calendar no longer stacks its racks under the Home rack: 48px gap like every tab, user 2026-11-18) */
 html body:has(#tab-fixedcal.active) .container > .alarm-rack + .home-rack { margin-bottom: 17px; }
-html body.rk-lessons .container > .alarm-rack:has(+ .home-rack) { margin-top: -18px !important; margin-bottom: 50px !important; }
-html body.rk-lessons .container > .alarm-rack + .home-rack { margin-top: 0 !important; margin-bottom: 50px !important; }
+html body.rk-lessons .container > .alarm-rack:has(+ .home-rack) { margin-top: calc(var(--rk-gap) - 58px) !important; margin-bottom: var(--rk-gap) !important; }
+html body.rk-lessons .container > .alarm-rack + .home-rack { margin-top: 0 !important; margin-bottom: var(--rk-gap) !important; }

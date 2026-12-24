@@ -37,8 +37,9 @@
 #rkLayer .rk-rail.rk-l { border-radius: 10px 0 0 10px; }   /* rounded top and bottom alike (user, 2026-11-15) */
 #rkLayer .rk-rail.rk-r { border-radius: 0 10px 10px 0; }
 #rkLayer .rk-back { border-radius: 10px; }
-/* the rail holes: exactly TWO in every gap, centred, right under the boxes' screws (user, 2026-11-14; core/rack.js places them) */
-#rkLayer .rk-hole { position: absolute; width: 5px; height: 4.5px; background: rgba(0,0,0,.85); box-shadow: 0 1px 0 rgba(255,255,255,.10); }
+/* the rail holes: ONE open hole in every gap, centred, right under the boxes' screws (user, 2026-12-24; were two square ones; core/rack.js places them) */
+#rkLayer .rk-hole { position: absolute; width: 11px; height: 11px; border-radius: 50%;   /* a screw's empty seat: the screw's own 11px circle, a worn rim round a black threaded hole (user, 2026-12-24: "resemble the screw") */
+  background: radial-gradient(circle, #000 0 3.1px, #2b2c2e 3.5px 3.9px, #101112 4.4px 5.5px); box-shadow: 0 1px 0 rgba(255,255,255,.07); }
 
 /* ── the units: in front of the case, otherwise exactly as they are ── */
 body.rk-lessons .container > :is(.header, .home-rack, .alarm-rack, .tab-panel) { position: relative; z-index: 2; }
@@ -46,26 +47,41 @@ html body.rk-lessons .header::after { display: none; }                  /* amp: 
 html body.rk-lessons .container > .home-rack::after { display: none; }  /* Home rack: no legs */
 html body.rk-lessons #commsBody .cm-headbox::after, html body.rk-lessons #tab-emails .em-headbox::after { display: none; }   /* Twilio + Emails head units: no legs in the rack (user, 2026-11-18) */
 
-/* ── equal gaps: 40px of rack showing between every unit (rings counted), two rail holes 20px apart (user, 2026-11-16; was 30px / 15px apart; 2026-11-14 was 48px) ── */
+/* ── equal gaps: 20px of rack showing between every unit, room for one open rail hole (user, 2026-12-24; was 40px with two holes, before that 30 and 48).
+      THE GAP is this one number: --rk-gap = the 20px + the two units' 5px rings. --rk-gap-z = the same inside the scaled pages. ── */
+:root { --rk-gap: 30px; --rk-gap-z: calc(var(--rk-gap) / var(--content-scale)); }
 /* every box on a rack tab: the full double border, like the amp + racks (user, 2026-11-14; were the thin plate ring) */
 body.rk-lessons { --rpm-box-ring: 0 0 0 4px #1e1e1e, 0 0 0 5px #2c2c2c; }
 
-html body.rk-lessons .container > .home-rack { margin-top: -18px !important; margin-bottom: 50px !important; }
-html body.rk-lessons .container > .home-rack:has(+ .alarm-rack) { margin-bottom: 50px !important; }
-html body.rk-lessons .container > .alarm-rack { margin-bottom: 50px !important; }
-html body.rk-lessons #importBody .im-box ~ .im-box { margin-top: 62.5px; }   /* this area is scaled 0.8: 50 → 40 on screen */
+html body.rk-lessons .container > .home-rack { margin-top: calc(var(--rk-gap) - 58px) !important; margin-bottom: var(--rk-gap) !important; }
+html body.rk-lessons .container > .home-rack:has(+ .alarm-rack) { margin-bottom: var(--rk-gap) !important; }
+html body.rk-lessons .container > .alarm-rack { margin-bottom: var(--rk-gap) !important; }
+html body.rk-lessons #importBody .im-box ~ .im-box { margin-top: var(--rk-gap-z); }
 
-/* ── every screw the same (user, 2026-11-14): 11px on screen, centred 12.5px in from its box's edge = right over the rails' hole column.
-      Heights stay as each unit had them. !important: the racks' and boxes' screws carry inline left/right. ── */
-html body.rk-lessons .header .hdr-amp-screws i:nth-child(odd)  { left: var(--rk-amp-x) !important; right: auto !important; }
-html body.rk-lessons .header .hdr-amp-screws i:nth-child(even) { right: var(--rk-amp-x) !important; left: auto !important; }
-html body.rk-lessons .container > :is(.home-rack, .alarm-rack) .hr-bolt { width: 11px; height: 11px; }
-html body.rk-lessons .container > :is(.home-rack, .alarm-rack) .hr-bolt[style*="left"] { left: var(--rk-rack-x) !important; right: auto !important; }
-html body.rk-lessons .container > :is(.home-rack, .alarm-rack) .hr-bolt[style*="right"] { right: var(--rk-rack-x) !important; left: auto !important; }   /* by side, not order: the home rack has two screws a side now (user, 2026-11-22) */
-html body.rk-lessons #importBody .im-box > .td-bolt { width: 13.75px; height: 13.75px; }   /* this area is scaled 0.8: 13.75 → 11 on screen */
-html body.rk-lessons #importBody .im-box > .td-bolt[style*="left"]  { left: var(--rk-box-x) !important; }
-html body.rk-lessons #importBody .im-box > .td-bolt[style*="right"] { right: var(--rk-box-x) !important; }
-body.rk-lessons { --rk-amp-x: 11px; --rk-rack-x: 6px; --rk-box-x: 6.14px; }   /* measured: each lands at 12.5px */
+/* ── THE SCREW DISTANCE (user, 2026-12-24: "screw spots and holes might use some consistency, distance wise").
+      Every unit has two 11px screws a side, each centred 15px from its top / bottom edge and 12.5px from its side edge. With the gap above
+      (5px ring + 10px to the hole) that is 30px from every open hole to the next screw, on every unit of every tab.
+      Were 42-45 on the slim racks (one screw, centred), 51-55 on the Home rack, 107 on the amp, 29.5 on boxes with 9px screws.
+      --rk-z = the scale the box is drawn at. !important: the screws carry inline places. ── */
+body.rk-lessons { --rk-z: 1; --rk-sx: 6px; --rk-sy: 8.5px; }   /* 1px border + 6 + half a screw = 12.5; 1 + 8.5 + 5.5 = 15 */
+html body.rk-lessons .container > .tab-panel .td-wk-box { --rk-z: var(--content-scale); width: calc(100% - 8px / var(--rk-z)); }   /* 4px in each side on screen = exactly the racks' width (its 8px was scaled to 6.4) */
+html body.rk-lessons .container > :is(.home-rack, .alarm-rack, .tab-panel, #_a#_b) > :is(.hr-bolt, .td-bolt),
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt, .td-bolt) { width: calc(11px / var(--rk-z)); height: calc(11px / var(--rk-z)); margin: 0; }
+html body.rk-lessons .container > :is(.home-rack, .alarm-rack, .tab-panel, #_a#_b) > :is(.hr-bolt, .td-bolt)[style*="left"],
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt, .td-bolt)[style*="left"] { left: calc(var(--rk-sx) / var(--rk-z)) !important; right: auto !important; }
+html body.rk-lessons .container > :is(.home-rack, .alarm-rack, .tab-panel, #_a#_b) > :is(.hr-bolt, .td-bolt)[style*="right"],
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt, .td-bolt)[style*="right"] { right: calc(var(--rk-sx) / var(--rk-z)) !important; left: auto !important; }
+html body.rk-lessons .container > :is(.home-rack, .alarm-rack, .tab-panel, #_a#_b) > :is(.hr-bolt[style*="25%"], .td-bolt[style*="top"]),
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt[style*="25%"], .td-bolt[style*="top"]) { top: calc(var(--rk-sy) / var(--rk-z)) !important; bottom: auto !important; }
+html body.rk-lessons .container > :is(.home-rack, .alarm-rack, .tab-panel, #_a#_b) > :is(.hr-bolt[style*="75%"], .td-bolt[style*="bottom"]),
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt[style*="75%"], .td-bolt[style*="bottom"]) { bottom: calc(var(--rk-sy) / var(--rk-z)) !important; top: auto !important; }
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt, .td-bolt)::before,
+html body.rk-lessons .container > :is(.tab-panel, #_a#_b) .td-wk-box > :is(.hr-bolt, .td-bolt)::after { left: calc(2.5px / var(--rk-z)); right: calc(2.5px / var(--rk-z)); top: calc(5px / var(--rk-z)); height: calc(1px / var(--rk-z)); }
+/* the amp: its four screws at its own corners (the bottom two were above the gold line). -90.5 / -114.5 = where .header::before draws the amp */
+html body.rk-lessons .header .hdr-amp-screws i:nth-child(odd)  { left: 11px !important; right: auto !important; }
+html body.rk-lessons .header .hdr-amp-screws i:nth-child(even) { right: 11px !important; left: auto !important; }
+html body.rk-lessons .header .hdr-amp-screws i:nth-child(-n+2) { top: calc(-90.5px + 1px + var(--rk-sy)) !important; }
+html body.rk-lessons .header .hdr-amp-screws i:nth-child(n+3)  { top: auto !important; bottom: calc(-114.5px + 1px + var(--rk-sy)) !important; }
 
 /* background: the original diamond plate (user, 2026-11-14: tried plaster, two brick photos and acoustic foam — diamond plate is it) */
 
@@ -82,14 +98,19 @@ html body.rk-lessons #importBody > :is(.rpm-loading:first-child, .rk-ghost) {
   border: var(--rpm-box-border); border-radius: var(--rpm-box-radius); box-shadow: var(--rpm-box-ring);
 }
 html body.rk-lessons #importBody > .rpm-loading:first-child[data-rk-h] { min-height: 0; }   /* a remembered height is set inline */
-html body.rk-lessons #importBody > .rk-ghost.rk-ghost.rk-ghost { min-height: 0; margin-top: 62.5px; }          /* same gap as between the real boxes */
+html body.rk-lessons #importBody > .rk-ghost.rk-ghost.rk-ghost { min-height: 0; margin-top: var(--rk-gap-z); }          /* same gap as between the real boxes */
 
-/* student page (Lessons → a student): its sections are units too, with the same 30px of rack between them (user, 2026-11-15; were 24px CSS = 19px on screen) */
-html body.rk-lessons #importBody .im-split > .im-sec-box + .im-sec-box { margin-top: 62.5px; }   /* scaled 0.8: 50 → 40 raw = 30 between rings */
+/* student page (Lessons → a student): its sections are units too, with the same gap between them (user, 2026-11-15) */
+html body.rk-lessons #importBody .im-split > .im-sec-box + .im-sec-box { margin-top: var(--rk-gap-z); }
 
-/* any tab with several boxes (Today, Comms, Emails, …): the same 30px of rack between them (user, 2026-11-15) */
-html body.rk-lessons .tab-panel.active .td-wk-box.td-wk-box ~ .td-wk-box.td-wk-box { margin-top: 62.5px !important; }   /* scaled 0.8: 50 → 40 raw = 30 between rings */
+/* any tab with several boxes (Today, Comms, Emails, …): the same gap between them (user, 2026-11-15) */
+html body.rk-lessons .tab-panel.active .td-wk-box.td-wk-box ~ .td-wk-box.td-wk-box { margin-top: var(--rk-gap-z) !important; }
 html body.rk-lessons .tab-panel.active .td-wk-box:has(~ .td-wk-box) { margin-bottom: 0 !important; }
 html body.rk-lessons .tab-panel.active .td-wk-box.td-wk-box { box-shadow: var(--rpm-box-ring) !important; }   /* every box keeps the double border (Comms/Emails main box had it off) */
-html body.rk-lessons .tab-panel.active .td-wk-box.tdo-done { margin-top: 62.5px !important; }   /* To-do + Notes: the Done box sits in its own wrapper */
-html body.rk-lessons :is(#holBody, #arcBody) > .td-wk-box:first-child { margin-top: 62.5px !important; }   /* Holidays + Archive: the first group box sits in its own wrapper; two screw spots under the title box like between the others (user, 2026-11-22) */
+html body.rk-lessons .tab-panel.active .td-wk-box.tdo-done { margin-top: var(--rk-gap-z) !important; }   /* To-do + Notes: the Done box sits in its own wrapper */
+html body.rk-lessons :is(#holBody, #arcBody) > .td-wk-box:first-child { margin-top: var(--rk-gap-z) !important; }   /* Holidays + Archive: the first group box sits in its own wrapper; the same gap under the title box as between the others (user, 2026-11-22) */
+/* a tab's first box sits one gap under the Home rack like everywhere (2026-12-24): Payments, Reviews, Active Trips, Portal Usage, Guitar Types + Availability had an extra 27-53px */
+html body.rk-lessons :is(#payMainView, #tab-reviews, #tab-tripsummary, #tab-usage, #tab-guitartypes, #availabilityList) > .td-wk-box:first-child { margin-top: 0; }
+html body.rk-lessons #availabilityList { margin-top: 0; }
+html body.rk-lessons :is(#usageBody, #guitarTypesBody) > .td-wk-box:first-child { margin-top: var(--rk-gap-z); }   /* under the title plate, in its own wrapper */
+html body.rk-lessons #tab-triphistory > .td-bolt { display: none; }   /* Trip History's box has its own four; these were a second, loose set (2026-12-24) */

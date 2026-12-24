@@ -130,7 +130,7 @@ function _mrRender() {
   if (al && !al.firstChild) {
     // THE ALARM RACK (user, 2026-11-14, patch-bay photo): a slim unit of its own, a row of jack sockets that glow red
     // when something broke, an engraved label under each. No buttons: the socket (or its label) opens the place.
-    al.innerHTML = '<span class="hr-bolt" style="left:10px"></span><span class="hr-bolt" style="right:10px"></span>' +
+    al.innerHTML = '<span class="hr-bolt" style="left:10px;top:calc(25% - 7.5px)"></span><span class="hr-bolt" style="left:10px;top:calc(75% - 7.5px)"></span><span class="hr-bolt" style="right:10px;top:calc(25% - 7.5px)"></span><span class="hr-bolt" style="right:10px;top:calc(75% - 7.5px)"></span>' +
       // a full patch bay (user, 2026-11-15, patch-bay photo): each alarm's label spans 3 sockets (its middle one lights),
       // spread evenly (user, 2026-11-15): the empty sockets shared out at both ends and between the alarms
       (function () {

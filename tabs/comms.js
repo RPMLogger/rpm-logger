@@ -1352,7 +1352,7 @@ function commsEnsureExtras() {
       // knobs in their own box on top, the rack's gap, then the box with the two panes.
       var head = document.createElement("div");
       head.className = "td-wk-box cm-headbox";
-      head.innerHTML = '<span class="hr-bolt" style="left:10px"></span><span class="hr-bolt" style="right:10px"></span>';   // the rack's screws: one each side, centred (user, 2026-11-10)
+      head.innerHTML = '<span class="hr-bolt" style="left:10px;top:calc(25% - 7.5px)"></span><span class="hr-bolt" style="left:10px;top:calc(75% - 7.5px)"></span><span class="hr-bolt" style="right:10px;top:calc(25% - 7.5px)"></span><span class="hr-bolt" style="right:10px;top:calc(75% - 7.5px)"></span>';   // the rack's screws: two each side, the one screw distance (css/rack.css, 2026-12-24; was one, centred)
       [box.querySelector(".td-wk-title"), document.getElementById("cmLineNo"), rack, box.querySelector(".cm-scope")].forEach(function (n) { if (n) head.appendChild(n); });
       // Texts / Emails switch gone (user, 2026-12-10): the Emails box sits under this one on the same page.
       box.parentNode.insertBefore(head, box);

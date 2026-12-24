@@ -185,7 +185,7 @@ function _fcRender(statusMsg) {
   // screws at the ends, sitting on the fixed grid. The two-rack version is in git (b after 2026-11-18 commits).
   var html =
     "<div class='cal-bar cr fc-long fc-long2 fc-one'>" +
-      "<span class='cr-bolt' style='left:12px'></span><span class='cr-bolt' style='right:12px'></span>" +
+      "<span class='cr-bolt' style='left:8.5px;top:8.5px'></span><span class='cr-bolt' style='left:8.5px;bottom:8.5px'></span><span class='cr-bolt' style='right:8.5px;top:8.5px'></span><span class='cr-bolt' style='right:8.5px;bottom:8.5px'></span>" +
       "<div class='cr-row fc-lrow'>" +
         // this-week screen first, switches second (user, 2026-11-18: swapped)
         "<span class='fc-lc'><span class='fc-tw'><span class='cr-cap'>This week</span><div class='cr-lcd'>WEEK " + _fcEsc(_fcData.thisWeek) + "</div></span></span>" +   // THIS WEEK printed above, slimmer screen (user, 2026-11-18)   // the fake knob removed (user, 2026-11-18)
@@ -208,7 +208,7 @@ function _fcRender(statusMsg) {
   html +=
     "<div class='cal-wrap'><div class='cal-inner'>" +
       // bottom screws only: the top ones went, the rack is glued on, like the Calendar's grid (user, 2026-11-18)
-      "<span class='cr-bolt' style='left:6px;bottom:10px'></span><span class='cr-bolt' style='right:6px;bottom:10px'></span>" +   // over the rails, like the Calendar's (user, 2026-11-18)
+      "<span class='cr-bolt' style='left:8.5px;bottom:8.5px'></span><span class='cr-bolt' style='right:8.5px;bottom:8.5px'></span>" +   // over the rails, like the Calendar's (user, 2026-11-18)
       "<div class='cal-head'><div></div>";
   for (var d = 0; d < 7; d++) html += "<div>" + FC_DAYS[d].toUpperCase() + "<b>&nbsp;</b></div>";
   html += "</div><div class='cal-body' style='height:" + ((CAL_DAY_END - top0) / 60 * hourPx) + "px'><div class='cal-gutter'>";
@@ -394,6 +394,7 @@ function _fcInjectStyle() {
   st.textContent =
     // Same breakout as the Calendar tab so all days fit on desktop.
     "#fcBody{width:min(calc((var(--rpm-col) - 8px) / var(--content-scale)),calc((100vw - 40px) / var(--content-scale)));position:relative;left:50%;transform:translateX(-50%)}" +
+    "html body #calFixedHost #fcBody{width:min(calc(var(--rpm-col) - 8px),calc(100vw - 40px))}" +   // inside the Calendar tab nothing is scaled: the Calendar's own width (2026-12-24; came out 25% too wide, past the rack)
     ".fc-bigknob{position:relative;flex:none;width:104px;height:104px;zoom:.62}" +   // drawn at 104px, shown smaller so it fits the top layer
     ".fc-bigknob svg{position:absolute;left:0;top:0;stroke:#3a3a3a;stroke-width:1.2;font:8px 'DM Mono',monospace;fill:#5e5e5e;text-anchor:middle}" +
     ".fc-bigknob svg text{stroke:none}" +
@@ -462,8 +463,8 @@ function _fcInjectStyle() {
     "html body #fcBody>.cal-bar.cr.fc-long>.cr-row{height:52px;padding:0 24px;gap:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}" +
     "#fcBody .fc-long .fc-lc{display:flex;align-items:center;justify-content:center;gap:28px;min-width:0}#fcBody .fc-long .fc-lc .cr-lcd{margin:0}" +
     "#fcBody .fc-long>.cr-row>*{flex:none}#fcBody .fc-long .fc-bigknob{zoom:.55}#fcBody .fc-long .cr-lcd{min-width:170px}" +
-    "#fcBody .fc-long>.cr-bolt{display:block;top:calc(50% - 5.5px)!important}html body #fcBody .fc-long .cr-lcd{position:static}" +   // the LCD back in the row (styles.css centres it absolutely for the old rack)
-    "#fcBody .cal-bar.fc-long>.cr-bolt[style*='left']{left:6px!important}#fcBody .cal-bar.fc-long>.cr-bolt[style*='right']{right:6px!important}" +   // over the rails, like the Calendar's
+    "#fcBody .fc-long>.cr-bolt{display:block}html body #fcBody .cr-bolt{margin:0}#fcBody .cal-bar.fc-long>.cr-bolt[style*='top']{top:8.5px!important}#fcBody .cal-bar.fc-long>.cr-bolt[style*='bottom']{top:auto!important;bottom:8.5px!important}html body #fcBody .fc-long .cr-lcd{position:static}" +   // the LCD back in the row (styles.css centres it absolutely for the old rack)
+    "#fcBody .cal-bar.fc-long>.cr-bolt[style*='left']{left:8.5px!important}#fcBody .cal-bar.fc-long>.cr-bolt[style*='right']{right:8.5px!important}" +   // over the rails, like the Calendar's
     "#fcBody>.fc-long~.cal-wrap{padding-top:0}#fcBody>.fc-long~.cal-wrap>.cal-inner{border-color:#5e4d2a;border-top:1px solid #5e4d2a;border-top-left-radius:0;border-top-right-radius:0;clip-path:inset(0 -3px -3px -3px)}" +
     "#calBody.cal-off-week>.cal-bar.cr.cal-long{margin-bottom:0!important}" +   // FIXED: the Calendar's rack rests on the fixed rack, not the week grid
     // 3 RACKS (user, 2026-11-18): Calendar rack, switches rack, counts rack, each its own unit with a full ring
